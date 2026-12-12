@@ -1,0 +1,37 @@
+# Money Khata · Frontend preview
+
+A mobile-friendly Next.js and TypeScript UI with Tailwind CSS and Recharts. It opens on the dashboard with labeled sample records. Customer, loan and payment changes remain in the current browser. The visibility icon previews the control. Authentication, server storage, enforceable Admin/Staff privacy and mobile push are future integration work.
+
+## Run locally
+
+1. Install Node.js 22 or newer with npm.
+2. Extract this project directly into your chosen folder.
+3. In that folder, run these commands.
+
+```powershell
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. For type and production checks, run `npm run check` and `npm run build`.
+
+## Supabase connection
+
+1. Open your development project in Supabase and select **Connect**.
+2. Copy `.env.example` to `.env.local` in the project root.
+3. Put the Project URL in `NEXT_PUBLIC_SUPABASE_URL` and the publishable key starting with `sb_publishable_` in `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Both variables can be bundled into the browser. Keep secret and service-role keys in server-only secret storage.
+4. Run `npm run check:supabase`. The command checks the hosted Auth endpoint without signing in or changing records. Restart the development server after editing environment values.
+
+The preview still uses browser records. See [the backend progress tracker](BACKEND_PROGRESS.md) for the integration roadmap.
+
+## Main files
+
+- `app/money-khata.tsx` contains navigation and browser state.
+- `app/dashboard.tsx` contains dashboard totals and charts.
+- `app/views.tsx` contains customer, account, transaction and calendar views.
+- `app/workflows.tsx` contains the forms, WhatsApp preview, receipts and settings.
+- `app/globals.css` contains responsive styling and themes.
+- `lib/finance.ts` contains decimal interest and ledger calculations.
+- `lib/demo.ts` contains the example records.
+
+Interest uses elapsed days and prorates monthly and yearly rates over 30 and 365 days. The ledger recalculates from the selected payment dates. WhatsApp opens a draft for a valid customer number. Sample numbers are intentionally invalid.
