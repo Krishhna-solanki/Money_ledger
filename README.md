@@ -1,5 +1,7 @@
 # Money Khata · Frontend preview
 
+Production site: [Money Khata](https://money-khata.netlify.app/).
+
 A mobile-friendly Next.js and TypeScript UI with Tailwind CSS and Recharts. It opens on the dashboard with labeled sample records. Customer, loan and payment changes remain in the current browser. The visibility icon previews the control. Authentication, server storage, enforceable Admin/Staff privacy and mobile push are future integration work.
 
 ## Run locally
@@ -23,6 +25,14 @@ Open http://localhost:3000. For type and production checks, run `npm run check` 
 4. Run `npm run check:supabase`. The command checks the hosted Auth endpoint without signing in or changing records. Restart the development server after editing environment values.
 
 The preview still uses browser records. See [the backend progress tracker](BACKEND_PROGRESS.md) for the integration roadmap.
+
+## Accounts and workspaces
+
+The demo is available at `/`. Use `/auth` to sign up or sign in and `/workspace` to manage your profile and workspaces. The signed-in workspace area is separate from browser demo data.
+
+For production, use `https://money-khata.netlify.app/` as the Supabase Auth Site URL. Allow `https://money-khata.netlify.app/auth/confirm` and `https://money-khata.netlify.app/auth/confirm?flow=recovery` for email callbacks. Set `MONEY_KHATA_SITE_URL` to the production URL if overriding the app default, and configure the Supabase project URL and publishable key in Netlify's environment variables.
+
+For local testing after switching the hosted Site URL, add the two matching `http://localhost:3000/auth/confirm` callback variants to the Auth allowlist. Complete email links in the same browser that requested them when using the default Supabase PKCE templates. The built-in mail sender restricts recipients, so configure SMTP before testing external addresses.
 
 ## Main files
 

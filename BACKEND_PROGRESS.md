@@ -2,12 +2,14 @@
 
 The existing application displays the name Money Khata.
 
+Production URL: [money-khata.netlify.app](https://money-khata.netlify.app/). The app uses this origin for production Auth emails. Hosted Supabase Auth URL configuration and deployment of the Phase 3 routes remain pending.
+
 | Phase | Scope and acceptance criteria | Status |
 | --- | --- | --- |
 | 0 | Audit the source, establish a local build baseline, and document risks and the implementation plan. | COMPLETED |
 | 1 | Supabase client, environment configuration and live Auth API connection verified. Cookie-aware helpers and Next.js session refresh scaffold added. | COMPLETED |
-| 2 | Add ordered schema migrations, keys, constraints, indexes, RLS defaults and generated database types. Apply migrations to a clean database and verify integrity and cross-workspace foreign keys. | NOT STARTED |
-| 3 | Connect registration, verification, login, logout, password reset, sessions, workspace creation and switching, team invitations and role enforcement. Verify API and database isolation using two users and two workspaces. | NOT STARTED |
+| 2 | Schema migrations, database types and RLS were verified locally. Both migrations were applied to the configured Supabase project and 19 RLS-enabled tables were verified. | COMPLETED |
+| 3 | Auth routes and workspace onboarding are implemented. Hosted onboarding functions are applied. Live email and signed-in browser tests remain pending. | TESTING |
 | 4 | Replace customer mock reads and writes with workspace-scoped search, filters, add, edit, archive, document access, history and summaries. Verify a single customer can lend and borrow. | NOT STARTED |
 | 5 | Integrate lending and borrowing records, initial terms, dates, schedules and status. Verify persistence, zero-interest and multiple loans per customer. Enable production payment and settlement workflows after the Phase 6–7 checks. | NOT STARTED |
 | 6 | Approve interest and rounding conventions, then implement decimal-safe accrual, effective-dated rates, allocations and settlement calculations. Verify the brief's four cases and boundary, rounding, backdated and reversal cases. | NOT STARTED |
@@ -83,3 +85,19 @@ Use customer-scoped report data and omit internal funding, private notes and unr
 - Verified the supplied development project using `npm run check:supabase`. The live Auth API accepted the publishable key. The initial sandboxed request could not reach Supabase and the authorized network retry succeeded.
 - Installed `@supabase/ssr` and added cookie-aware browser and server clients and the Next.js 16 `proxy.ts` session refresh scaffold. TypeScript and production build passed after these changes. The homepage and manifest returned HTTP 200 on the local production server.
 - A signed-in session refresh end-to-end test is pending Phase 3, when login is implemented. Phase 2 remains pending.
+
+## Phase 2 database architecture
+
+- Created ordered migrations covering 19 tables, UUID identity, workspace-scoped foreign keys, financial NUMERIC fields, versioned terms, repayment schedules, idempotency keys and reversal references.
+- Enabled RLS on every table. Anonymous access and direct app writes are denied. Authenticated reads check current workspace membership, parent record visibility and applicable role restrictions. Invitation token hashes and push credentials have no client read grants.
+- Generated TypeScript types from the migrated public schema and connected the types to the browser and server clients. Added local smoke tests and [deployment instructions](supabase/README.md).
+- Applied both migrations to a fresh embedded PostgreSQL instance with Supabase Auth roles and user identity stubbed. Formally tested cross-workspace and cross-loan references, duplicate transaction keys, invalid amounts and dates, anonymous access, viewer escalation, owner visibility, private child records and membership revocation. All 19 tables had RLS and all checks passed. TypeScript checking and the production build passed. The local preview returned HTTP 200.
+- Checked that the configured hosted project's public schema had no tables. Applied both migrations in a single transaction through the Supabase dashboard. The hosted verification query returned 19 tables, 19 tables with RLS enabled, and 17 explicit policies. Hosted migration history was not registered through the CLI, so reconcile it before the first linked CLI push.
+- Service workflows, managed Auth accounts, private Storage and financial posting are later phases. The development preview still uses browser records.
+
+## Phase 3 authentication and workspaces
+
+- Added signup and email confirmation, sign-in and sign-out, password recovery, a protected workspace page, profile editing, workspace creation and switching, and single-use invitation codes. Invite acceptance requires a verified email match, and only a workspace owner can issue an invitation.
+- Applied the onboarding migration on hosted Supabase and verified all four functions. Local PostgreSQL tests passed with three simulated identities across two workspaces. Tested cross-workspace isolation, invitation mismatch and reuse, role permissions, and anonymous access.
+- Hosted Auth uses the default local Site URL. Use the same localhost browser session for default PKCE email callbacks. Real email delivery, signed-in browser sessions and the two-account API test are pending. A platform-wide Super Admin permission has not been enabled.
+- TypeScript and production builds passed. HTTP checks confirmed the demo, sign-in, signup and reset-request pages return 200. Signed-out workspace and password update routes redirect, and a root PKCE callback forwards to the Auth confirmation route.

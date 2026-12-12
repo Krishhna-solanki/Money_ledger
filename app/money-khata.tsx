@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Calculator as CalculatorIcon, LayoutDashboard, List, Menu, Settings as SettingsIcon, Users, Wallet, X } from 'lucide-react';
 import { demoData, type Data, owner } from '@/lib/demo';
@@ -108,7 +109,7 @@ export default function MoneyKhata() {
       <header className="topbar"><div><button className="icon-button mobile-menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}>{menu ? <X size={22} /> : <Menu size={22} />}</button><h1>{title}</h1></div>
         <button className="icon-button bell" aria-label={'Reminders, ' + (profile.reminders ? reminders.length : 0)} onClick={() => open('reminders')}><Bell size={21} />{profile.reminders && reminders.length > 0 && <i />}</button></header>
       <div className="content">
-        <div className="preview-banner"><strong>Frontend preview</strong><span>Sample records and your edits stay in this browser.</span></div>
+        <div className="preview-banner"><strong>Frontend preview</strong><span>Sample records and your edits stay in this browser. <Link href="/workspace">Open your workspace</Link></span></div>
         {notice && <div className="notice" role="status">{notice}<button className="icon-button" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={17} /></button></div>}
         {page === 'dashboard' && <Dashboard accounts={accounts} payments={visiblePayments} action={act} />}
         {page === 'customers' && (customer
