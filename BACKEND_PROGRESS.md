@@ -2,7 +2,7 @@
 
 The existing application displays the name Money Khata.
 
-Production URL: [money-khata.netlify.app](https://money-khata.netlify.app/). The app uses this origin for production Auth emails. Hosted Supabase Auth URL configuration and deployment of the Phase 3 routes remain pending.
+Production URL: [money-khata.netlify.app](https://money-khata.netlify.app/). Netlify is serving the Phase 3 routes. The app uses this origin for production Auth emails. The hosted Site URL and both production Auth callbacks are verified.
 
 | Phase | Scope and acceptance criteria | Status |
 | --- | --- | --- |
@@ -101,3 +101,5 @@ Use customer-scoped report data and omit internal funding, private notes and unr
 - Applied the onboarding migration on hosted Supabase and verified all four functions. Local PostgreSQL tests passed with three simulated identities across two workspaces. Tested cross-workspace isolation, invitation mismatch and reuse, role permissions, and anonymous access.
 - Hosted Auth uses the default local Site URL. Use the same localhost browser session for default PKCE email callbacks. Real email delivery, signed-in browser sessions and the two-account API test are pending. A platform-wide Super Admin permission has not been enabled.
 - TypeScript and production builds passed. HTTP checks confirmed the demo, sign-in, signup and reset-request pages return 200. Signed-out workspace and password update routes redirect, and a root PKCE callback forwards to the Auth confirmation route.
+- Pushed Phase 3 and deployed build fix `762b248`. Netlify initially lacked the Supabase project URL and publishable key. Configured both as production environment variables and verified that the build also succeeds without Supabase values at prerender time. The production homepage and login returned HTTP 200, the workspace redirected to login, and an empty Auth callback redirected to the expected error state.
+- Removed default sample records from new browser ledgers. Existing browser ledgers remove historical sample IDs on load and retain any parent records needed by user-created loans or payments. Sample-only, mixed, and dependent record tests passed.

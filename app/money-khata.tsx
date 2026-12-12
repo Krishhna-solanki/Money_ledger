@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Calculator as CalculatorIcon, LayoutDashboard, List, Menu, Settings as SettingsIcon, Users, Wallet, X } from 'lucide-react';
-import { demoData, type Data, owner } from '@/lib/demo';
+import { emptyLedger, owner, removeSampleRecords, type Data } from '@/lib/demo';
 import { balance, today, type Customer, type Loan, type Owned, type Payment, type Profile } from '@/lib/finance';
 import { Calculator, Dialog, Empty } from './components';
 import Dashboard from './dashboard';
@@ -20,7 +20,7 @@ type Page = typeof pages[number][0];
 type Modal = { type: string; customer?: Customer; loan?: string; payment?: Payment };
 export default function MoneyKhata() {
   const [profile, setProfile] = useState<Profile>({ id: owner, role: 'admin', name: 'Admin', reminders: true });
-  const [data, setData] = useState<Data>({ customers: [], loans: [], payments: [] });
+  const [data, setData] = useState<Data>(emptyLedger);
   const [ready, setReady] = useState(false);
   const [dark, setDark] = useState(false);
   const [page, setPage] = useState<Page>('dashboard');
@@ -32,9 +32,9 @@ export default function MoneyKhata() {
   useEffect(() => {
     try {
       const stored = localStorage.getItem('money-khata-preview');
-      setData(stored ? JSON.parse(stored) as Data : demoData());
+      if (stored) setData(removeSampleRecords(JSON.parse(stored) as Data));
       setDark(localStorage.getItem('khata-theme') === 'dark');
-    } catch { setData(demoData()); }
+    } catch { setData(emptyLedger); }
     setReady(true);
     const timer = setInterval(() => setDate(today()), 30_000);
     return () => clearInterval(timer);
@@ -109,7 +109,7 @@ export default function MoneyKhata() {
       <header className="topbar"><div><button className="icon-button mobile-menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}>{menu ? <X size={22} /> : <Menu size={22} />}</button><h1>{title}</h1></div>
         <button className="icon-button bell" aria-label={'Reminders, ' + (profile.reminders ? reminders.length : 0)} onClick={() => open('reminders')}><Bell size={21} />{profile.reminders && reminders.length > 0 && <i />}</button></header>
       <div className="content">
-        <div className="preview-banner"><strong>Frontend preview</strong><span>Sample records and your edits stay in this browser. <Link href="/workspace">Open your workspace</Link></span></div>
+        <div className="preview-banner"><strong>Browser ledger</strong><span>Records stay in this browser. <Link href="/workspace">Open your workspace</Link></span></div>
         {notice && <div className="notice" role="status">{notice}<button className="icon-button" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={17} /></button></div>}
         {page === 'dashboard' && <Dashboard accounts={accounts} payments={visiblePayments} action={act} />}
         {page === 'customers' && (customer

@@ -2,7 +2,7 @@
 
 Production site: [Money Khata](https://money-khata.netlify.app/).
 
-A mobile-friendly Next.js and TypeScript UI with Tailwind CSS and Recharts. It opens on the dashboard with labeled sample records. Customer, loan and payment changes remain in the current browser. The visibility icon previews the control. Authentication, server storage, enforceable Admin/Staff privacy and mobile push are future integration work.
+A mobile-friendly Next.js and TypeScript UI with Tailwind CSS and Recharts. The browser ledger starts empty and saves customer, loan and payment changes in the current browser. The visibility icon previews the ledger control. Supabase provides account and workspace access through the signed-in pages.
 
 ## Run locally
 
@@ -28,7 +28,7 @@ The preview still uses browser records. See [the backend progress tracker](BACKE
 
 ## Accounts and workspaces
 
-The demo is available at `/`. Use `/auth` to sign up or sign in and `/workspace` to manage your profile and workspaces. The signed-in workspace area is separate from browser demo data.
+The browser ledger is available at `/`. Use `/auth` to sign up or sign in and `/workspace` to manage your profile and workspaces. The signed-in workspace area is separate from browser ledger data.
 
 For production, use `https://money-khata.netlify.app/` as the Supabase Auth Site URL. Allow `https://money-khata.netlify.app/auth/confirm` and `https://money-khata.netlify.app/auth/confirm?flow=recovery` for email callbacks. Set `MONEY_KHATA_SITE_URL` to the production URL if overriding the app default, and configure the Supabase project URL and publishable key in Netlify's environment variables.
 
@@ -42,6 +42,6 @@ For local testing after switching the hosted Site URL, add the two matching `htt
 - `app/workflows.tsx` contains the forms, WhatsApp preview, receipts and settings.
 - `app/globals.css` contains responsive styling and themes.
 - `lib/finance.ts` contains decimal interest and ledger calculations.
-- `lib/demo.ts` contains the example records.
+- `lib/demo.ts` defines browser ledger data and removes legacy sample rows while preserving user-created records.
 
 Interest uses elapsed days and prorates monthly and yearly rates over 30 and 365 days. The ledger recalculates from the selected payment dates. WhatsApp opens a draft for a valid customer number. Sample numbers are intentionally invalid.
