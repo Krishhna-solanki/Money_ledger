@@ -4,8 +4,8 @@ import { getSupabaseConfig } from './config.mjs';
 import type { Database } from './database.types';
 
 export async function createSupabaseServerClient() {
-  const { url, key } = getSupabaseConfig();
   const cookieStore = await cookies();
+  const { url, key } = getSupabaseConfig();
 
   return createServerClient<Database>(url, key, {
     cookies: {
