@@ -1022,6 +1022,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_my_login_username: { Args: Record<PropertyKey, never>; Returns: string | null }
+      set_my_login_username: { Args: { p_username: string }; Returns: string }
       record_workspace_loan: {
         Args: {
           p_workspace: string

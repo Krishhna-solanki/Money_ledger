@@ -122,3 +122,9 @@ Use customer-scoped report data and omit internal funding, private notes and unr
 - Signed-out route checks confirmed redirects to login and private, no-store cache headers. Anonymous Supabase reads revealed no records across eight checked tables. The npm production dependency audit reported zero known advisories at the time of testing.
 - Removed the app export for old browser data that had no account binding. Account- and workspace-scoped exports remain available. The selected workspace cookie is cleared on sign-out.
 - Supabase Security Advisor reported leaked-password protection disabled. The test scope used database identities and signed-out live HTTP requests. Real-user email delivery and signed-in browser checks remain pending.
+
+## Username sign-in
+
+- Signup reserves a case-insensitive username. Existing verified accounts can choose a username in Workspace Settings. Email sign-in and recovery remain available.
+- The hosted Edge Function verifies passwords through Supabase Auth and only returns session tokens after successful sign-in. The username-to-email mapping is private, and public email lookup is denied.
+- Local and hosted tests passed for uniqueness, verified-email checks and lookup permissions. A simulated successful credential test verified the Edge response. Hosted negative credential tests passed. Real account email delivery and signed-in browser testing are pending.

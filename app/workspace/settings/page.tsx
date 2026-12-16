@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { ArrowLeft, Building2, LogOut, UserRound, UserRoundPlus, Users } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { signOut } from '../../auth/actions';
-import { acceptInvitation, createWorkspace, saveProfile, switchWorkspace } from '../actions';
+import { acceptInvitation, createWorkspace, saveLoginUsername, saveProfile, switchWorkspace } from '../actions';
 import InviteForm from '../invite-form';
 import { ThemePreference, ThemeToggle } from '../../theme';
 
@@ -12,6 +12,8 @@ const messages: Record<string, string> = {
   'switch-failed': 'Could not switch workspace. Check your membership and try again.',
   'profile-saved': 'Profile saved.',
   'profile-failed': 'Could not save your profile.',
+  'username-saved': 'Username saved. You can use it at sign-in.',
+  'username-failed': 'Could not save the username. Choose an available username and verify your email.',
   'create-failed': 'Could not create a workspace. Try again.',
   'invite-failed': 'Invitation could not be accepted. Check the code and sign in with the invited email.',
   'sign-out-failed': 'Could not sign out. Try again.',
@@ -23,10 +25,11 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
   const id = claims?.claims.sub;
   if (!id) redirect('/auth');
 
-  const [profile, memberships, workspaces] = await Promise.all([
+  const [profile, memberships, workspaces, username] = await Promise.all([
     supabase.from('profiles').select('display_name').eq('id', id).maybeSingle(),
     supabase.from('workspace_members').select('workspace_id,role').eq('user_id', id).is('revoked_at', null),
     supabase.from('workspaces').select('id,name').order('name'),
+    supabase.rpc('get_my_login_username'),
   ]);
   const params = await searchParams;
   const spaces = workspaces.data ?? [];
@@ -56,6 +59,16 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
           <label className="field"><span>Display name</span><input name="name" defaultValue={profile.data?.display_name} maxLength={150} required /></label>
           <button className="primary" type="submit">Save profile</button>
         </form>
+        {username.error ? <p role="alert">Could not load your username.</p> : username.data
+          ? <p><strong>Sign-in username</strong> {username.data}</p>
+          : <form action={saveLoginUsername} className="form">
+            <label className="field"><span>Sign-in username</span>
+              <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+                minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" required />
+              <small>3–24 letters, numbers, or underscores.</small>
+            </label>
+            <button className="secondary" type="submit">Save username</button>
+          </form>}
       </section>
       {profile.data && <>
         <section className="card"><h2><Building2 size={19} aria-hidden="true" /> Your workspaces</h2>

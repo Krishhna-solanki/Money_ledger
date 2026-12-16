@@ -6,9 +6,10 @@ import { InstallApp } from '../install-app';
 import { ThemeToggle } from '../theme';
 
 const messages: Record<string, string> = {
-  invalid: 'Check your email and password.',
+  invalid: 'Check your sign-in details and password.',
+  'invalid-username': 'Use 3–24 letters, numbers, or underscores for your username.',
   'login-failed': 'Sign-in failed. Check your credentials and verify your email.',
-  'signup-failed': 'Unable to register. Check your email or try again later.',
+  'signup-failed': 'Could not create the account. Check your email or try a different username.',
   'check-email': 'Check your inbox for a confirmation link.',
   'check-reset': 'If the account can receive a reset email, a link will be sent.',
   'link-failed': 'This email link is invalid or has expired. Request another link.',
@@ -32,9 +33,16 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
       {message && <p className={informative ? 'auth-message' : 'auth-message auth-message-error'}
         role={informative ? 'status' : 'alert'}>{message}</p>}
       <form action={signup ? signUp : reset ? sendPasswordReset : signIn} className="auth-form">
-        <label className="field"><span>Email address</span>
+        {signup && <label className="field"><span>Username</span>
+          <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+            minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" aria-describedby="username-rules" required />
+          <small id="username-rules">3–24 letters, numbers, or underscores.</small>
+        </label>}
+        {signup || reset ? <label className="field"><span>Email address</span>
           <input name="email" type="email" autoComplete="email" maxLength={254} required />
-        </label>
+        </label> : <label className="field"><span>Username or email</span>
+          <input name="identifier" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={254} required />
+        </label>}
         {!reset && <PasswordField signup={signup} />}
         {!signup && !reset && <Link className="auth-recovery" href="/auth?mode=reset">Forgot password?</Link>}
         <AuthSubmit label={label} />

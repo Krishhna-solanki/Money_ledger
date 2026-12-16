@@ -1,0 +1,6 @@
+project_id = "money-khata"
+
+# The function verifies the project key and signs in with Supabase Auth.
+[functions.username-sign-in]
+verify_jwt = false
+entrypoint = "./functions/username-sign-in/index.mjs"

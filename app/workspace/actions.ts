@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/supabase/database.types';
+import { normalizeUsername } from '@/lib/supabase/username';
 
 type Role = Database['public']['Enums']['workspace_role'];
 type InviteState = { message: string; code?: string };
@@ -36,6 +37,14 @@ export async function saveProfile(data: FormData) {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc('save_profile', { profile_name: name });
   redirect(error ? '/workspace/settings?status=profile-failed' : '/workspace/settings?status=profile-saved');
+}
+
+export async function saveLoginUsername(data: FormData) {
+  const username = normalizeUsername(data.get('username'));
+  if (!username) redirect('/workspace/settings?status=username-failed');
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc('set_my_login_username', { p_username: username });
+  redirect(error ? '/workspace/settings?status=username-failed' : '/workspace/settings?status=username-saved');
 }
 
 export async function createWorkspace(data: FormData) {

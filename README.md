@@ -32,6 +32,8 @@ The preview still uses browser records. See [the backend progress tracker](BACKE
 
 The homepage opens the workspace entry screen, or the login screen if signed out. Use `/auth` to sign up or sign in. From the dashboard, use **Settings → Workspace settings** to change the active workspace. Dashboard totals reflect the records the current user can access. Account- and workspace-scoped browser backups can be downloaded from dashboard Settings on the browser that holds them.
 
+Choose a username at signup and verify the email address. Existing accounts can add a username under **Workspace settings → Your profile**. Sign in with a username or email and password. Password recovery uses the verified email. Username sign-in uses the `username-sign-in` Supabase Edge Function and the private username mapping migration.
+
 For production, use `https://money-khata.netlify.app/` as the Supabase Auth Site URL. Allow `https://money-khata.netlify.app/auth/confirm` and `https://money-khata.netlify.app/auth/confirm?flow=recovery` for email callbacks. Set `MONEY_KHATA_SITE_URL` to the production URL if overriding the app default, and configure the Supabase project URL and publishable key in Netlify's environment variables.
 
 For local testing after switching the hosted Site URL, add the two matching `http://localhost:3000/auth/confirm` callback variants to the Auth allowlist. Complete email links in the same browser that requested them when using the default Supabase PKCE templates. The built-in mail sender restricts recipients, so configure SMTP before testing external addresses.
