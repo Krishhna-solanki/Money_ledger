@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Download, Share2 } from 'lucide-react';
-import { owner, type Data } from '@/lib/demo';
+import type { Data } from '@/lib/demo';
 import { balance, D, kinds, methods, money, today, type Customer, type Kind, type Loan, type Method, type Payment, type Period, type Profile, type Visibility } from '@/lib/finance';
 import { download, pdf, share } from '@/lib/documents';
 import { amountProps, dateProps, Empty, ErrorText, errorMessage, Field, Form, interestMethods, rateProps, rates, Select, strings, Visibility as VisibilityField } from './components';
@@ -10,11 +10,11 @@ import type { Account } from './dashboard';
 
 const loanNames = (customers: Customer[]): [string, string][] => customers.map(c => [c.id, c.name + ' · ' + c.mobile]);
 
-export function CustomerForm({ owner, customer, saved }: { owner: string; customer?: Customer; saved: (record: Customer) => void }) {
+export function CustomerForm({ owner, customer, saved }: { owner: string; customer?: Customer; saved: (record: Customer) => Promise<void> }) {
   return <Form submit={async data => {
     const fields = strings(data);
     if (!fields.name || !fields.mobile) throw new Error('Enter a name and mobile number.');
-    saved({ id: customer?.id ?? crypto.randomUUID(), owner_id: owner, name: fields.name,
+    await saved({ id: customer?.id ?? crypto.randomUUID(), owner_id: owner, name: fields.name,
       mobile: fields.mobile, address: fields.address, notes: fields.notes,
       visibility: (fields.visibility ?? customer?.visibility ?? 'shared') as Visibility });
   }}>
@@ -28,7 +28,7 @@ export function CustomerForm({ owner, customer, saved }: { owner: string; custom
   </Form>;
 }
 
-export function LoanForm({ type, customers, customer, add, saved }: { type: 'given' | 'taken'; customers: Customer[]; customer?: Customer; add: () => void; saved: (record: Loan) => void }) {
+export function LoanForm({ owner, type, customers, customer, add, saved }: { owner: string; type: 'given' | 'taken'; customers: Customer[]; customer?: Customer; add: () => void; saved: (record: Loan) => void }) {
   const [customerId, setCustomerId] = useState(customer?.id ?? customers[0]?.id ?? '');
   const [preview, setPreview] = useState<{ interest: string; total: string }>();
   function update(form: HTMLFormElement) {
@@ -66,7 +66,7 @@ export function LoanForm({ type, customers, customer, add, saved }: { type: 'giv
   </Form>;
 }
 
-export function PaymentForm({ type, accounts, payments, customer, loanId, saved }: { type: 'received' | 'paid'; accounts: Account[]; payments: Payment[]; customer?: Customer; loanId?: string; saved: (payment: Payment) => void }) {
+export function PaymentForm({ owner, type, accounts, payments, customer, loanId, saved }: { owner: string; type: 'received' | 'paid'; accounts: Account[]; payments: Payment[]; customer?: Customer; loanId?: string; saved: (payment: Payment) => void }) {
   const items = accounts.filter(l => l.direction === (type === 'received' ? 'given' : 'taken') && (!customer || l.customer_id === customer.id));
   const [loan, setLoan] = useState(loanId ?? items[0]?.id ?? '');
   const [kind, setKind] = useState<Kind>(('interest_' + type) as Kind);
@@ -161,6 +161,6 @@ export function Settings({ profile, changeProfile, dark, theme, data, saved }: {
       changeProfile({ ...profile, reminders: data.has('reminders') }); saved('Reminder preference updated for this session.');
     }}><label className="check"><input type="checkbox" name="reminders" defaultChecked={profile.reminders} /> Show due-date reminders</label></Form></section>
     <section className="card"><h2>Appearance</h2><p className="muted">Choose a theme for this browser.</p><button className="secondary" onClick={theme}>{dark ? 'Use light mode' : 'Use dark mode'}</button></section>
-    <section className="card"><h2>Export</h2><p className="muted">Download the records in this browser as a JSON file.</p><button className="secondary" onClick={backup}><Download size={17} /> Export records</button></section>
+    <section className="card"><h2>Export</h2><p className="muted">Download this workspace’s visible customers and your browser records as JSON.</p><button className="secondary" onClick={backup}><Download size={17} /> Export records</button></section>
   </div>;
 }

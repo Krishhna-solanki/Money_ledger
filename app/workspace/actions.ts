@@ -2,6 +2,7 @@
 
 import { createHash, randomBytes } from 'node:crypto';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/supabase/database.types';
 
@@ -9,6 +10,25 @@ type Role = Database['public']['Enums']['workspace_role'];
 type InviteState = { message: string; code?: string };
 const inviteRoles = new Set<string>(['manager', 'accountant', 'staff', 'viewer']);
 const hashInvite = (code: string) => createHash('sha256').update(code).digest('hex');
+
+async function rememberWorkspace(id: string) {
+  (await cookies()).set('money-khata-workspace', id, {
+    httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/',
+  });
+}
+
+export async function switchWorkspace(data: FormData) {
+  const id = data.get('workspace');
+  if (typeof id !== 'string') redirect('/workspace/settings?status=switch-failed');
+  const supabase = await createSupabaseServerClient();
+  const { data: session } = await supabase.auth.getClaims();
+  if (!session?.claims.sub) redirect('/auth');
+  const { data: membership } = await supabase.from('workspace_members').select('workspace_id')
+    .eq('workspace_id', id).eq('user_id', session.claims.sub).is('revoked_at', null).maybeSingle();
+  if (!membership) redirect('/workspace/settings?status=switch-failed');
+  await rememberWorkspace(membership.workspace_id);
+  redirect('/ledger');
+}
 
 export async function saveProfile(data: FormData) {
   const name = data.get('name');
@@ -23,7 +43,9 @@ export async function createWorkspace(data: FormData) {
   if (typeof name !== 'string') redirect('/workspace/settings?status=create-failed');
   const supabase = await createSupabaseServerClient();
   const { data: id, error } = await supabase.rpc('create_workspace', { workspace_name: name });
-  redirect(error || !id ? '/workspace/settings?status=create-failed' : '/workspace/settings?id=' + id);
+  if (error || !id) redirect('/workspace/settings?status=create-failed');
+  await rememberWorkspace(id);
+  redirect('/workspace/settings?id=' + id);
 }
 
 export async function acceptInvitation(data: FormData) {
@@ -47,6 +69,7 @@ export async function acceptInvitation(data: FormData) {
   }
   const { data: id, error } = await supabase.rpc('accept_workspace_invitation', { invite_hash: hashInvite(code.trim()) });
   if (error || !id) redirect(failure);
+  await rememberWorkspace(id);
   redirect(fromSettings ? '/workspace/settings?id=' + id : '/ledger');
 }
 

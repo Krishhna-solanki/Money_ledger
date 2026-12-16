@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { signOut } from '../../auth/actions';
-import { acceptInvitation, createWorkspace, saveProfile } from '../actions';
+import { acceptInvitation, createWorkspace, saveProfile, switchWorkspace } from '../actions';
 import InviteForm from '../invite-form';
 
 const messages: Record<string, string> = {
+  'switch-failed': 'Could not switch workspace. Check your membership and try again.',
   'profile-saved': 'Profile saved.',
   'profile-failed': 'Could not save your profile.',
   'create-failed': 'Could not create a workspace. Try again.',
@@ -26,7 +28,8 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
   ]);
   const params = await searchParams;
   const spaces = workspaces.data ?? [];
-  const active = spaces.find(workspace => workspace.id === params.id) ?? spaces[0];
+  const selectedId = params.id ?? (await cookies()).get('money-khata-workspace')?.value;
+  const active = spaces.find(workspace => workspace.id === selectedId) ?? spaces[0];
   const role = memberships.data?.find(member => member.workspace_id === active?.id)?.role;
 
   return <main className="content">
@@ -46,9 +49,14 @@ export default async function WorkspaceSettingsPage({ searchParams }: { searchPa
       {profile.data && <>
         <section className="card"><h2>Your workspaces</h2>
           {active ? <><p>{active.name} · {role?.replaceAll('_', ' ')}</p>
-            <nav aria-label="Switch workspace" className="buttons">{spaces.map(space =>
-              <Link key={space.id} href={'/workspace/settings?id=' + space.id} aria-current={space.id === active.id ? 'page' : undefined}>{space.name}</Link>
-            )}</nav></> : <p>No workspaces yet.</p>}
+            <form action={switchWorkspace} className="form">
+              <label className="field"><span>Switch workspace</span>
+                <select name="workspace" defaultValue={active.id} key={active.id} required>
+                  {spaces.map(space => <option key={space.id} value={space.id}>{space.name}</option>)}
+                </select>
+              </label>
+              <button className="secondary" type="submit">Open workspace dashboard</button>
+            </form></> : <p>No workspaces yet.</p>}
           <form action={createWorkspace} className="form">
             <label className="field"><span>New workspace name</span><input name="name" maxLength={150} required /></label>
             <button className="primary" type="submit">Create workspace</button>

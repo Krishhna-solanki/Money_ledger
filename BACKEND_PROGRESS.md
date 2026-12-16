@@ -10,7 +10,7 @@ Production URL: [money-khata.netlify.app](https://money-khata.netlify.app/). Net
 | 1 | Supabase client, environment configuration and live Auth API connection verified. Cookie-aware helpers and Next.js session refresh scaffold added. | COMPLETED |
 | 2 | Schema migrations, database types and RLS were verified locally. Both migrations were applied to the configured Supabase project and 19 RLS-enabled tables were verified. | COMPLETED |
 | 3 | Auth routes and workspace onboarding are implemented. Hosted onboarding functions are applied. Live email and signed-in browser tests remain pending. | TESTING |
-| 4 | Replace customer mock reads and writes with workspace-scoped search, filters, add, edit, archive, document access, history and summaries. Verify a single customer can lend and borrow. | NOT STARTED |
+| 4 | Workspace customer reads, search, creation, author edits, visibility and switching are implemented. Archive, document access and verified financial history remain pending. | IN PROGRESS |
 | 5 | Integrate lending and borrowing records, initial terms, dates, schedules and status. Verify persistence, zero-interest and multiple loans per customer. Enable production payment and settlement workflows after the Phase 6–7 checks. | NOT STARTED |
 | 6 | Approve interest and rounding conventions, then implement decimal-safe accrual, effective-dated rates, allocations and settlement calculations. Verify the brief's four cases and boundary, rounding, backdated and reversal cases. | NOT STARTED |
 | 7 | Post disbursements, repayments, allocations, accruals, adjustments, settlements and reversals through atomic database functions. Verify payment methods, references, debit and credit, opening and closing balances, retries, concurrent submissions and audit history. | NOT STARTED |
@@ -104,3 +104,8 @@ Use customer-scoped report data and omit internal funding, private notes and unr
 - Pushed Phase 3 and deployed build fix `762b248`. Netlify initially lacked the Supabase project URL and publishable key. Configured both as production environment variables and verified that the build also succeeds without Supabase values at prerender time. The production homepage and login returned HTTP 200, the workspace redirected to login, and an empty Auth callback redirected to the expected error state.
 - Removed default sample records from new browser ledgers. Existing browser ledgers remove historical sample IDs on load and retain any parent records needed by user-created loans or payments. Sample-only, mixed, and dependent record tests passed.
 - Routed the homepage through the protected workspace and kept the browser ledger available to signed-in users at `/ledger`. Supabase reports email authentication and signup enabled with email confirmation required. Live form submissions rejected incorrect login credentials and an invalid signup address. A successful confirmation and password sign-in require an approved test inbox.
+
+## Workspace customers
+
+- Customer reads, inserts and author edits are scoped to the selected workspace. The hosted migration adds authenticated column grants and row policies. Local and hosted database checks verified customer creation and editing, cross-workspace isolation and blocked viewer writes.
+- New browser loans and payments use account and workspace-specific storage. Previous browser records are available as a download from dashboard Settings. Import into Supabase and loan and payment synchronization are separate work.
