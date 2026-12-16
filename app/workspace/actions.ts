@@ -12,28 +12,42 @@ const hashInvite = (code: string) => createHash('sha256').update(code).digest('h
 
 export async function saveProfile(data: FormData) {
   const name = data.get('name');
-  if (typeof name !== 'string') redirect('/workspace?status=profile-failed');
+  if (typeof name !== 'string') redirect('/workspace/settings?status=profile-failed');
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc('save_profile', { profile_name: name });
-  redirect(error ? '/workspace?status=profile-failed' : '/workspace?status=profile-saved');
+  redirect(error ? '/workspace/settings?status=profile-failed' : '/workspace/settings?status=profile-saved');
 }
 
 export async function createWorkspace(data: FormData) {
   const name = data.get('name');
-  if (typeof name !== 'string') redirect('/workspace?status=create-failed');
+  if (typeof name !== 'string') redirect('/workspace/settings?status=create-failed');
   const supabase = await createSupabaseServerClient();
   const { data: id, error } = await supabase.rpc('create_workspace', { workspace_name: name });
-  redirect(error || !id ? '/workspace?status=create-failed' : '/workspace?id=' + id);
+  redirect(error || !id ? '/workspace/settings?status=create-failed' : '/workspace/settings?id=' + id);
 }
 
 export async function acceptInvitation(data: FormData) {
   const code = data.get('code');
+  const fromSettings = data.get('fromSettings') === '1';
+  const failure = fromSettings ? '/workspace/settings?status=invite-failed' : '/workspace?status=invite-failed';
   if (typeof code !== 'string' || !/^[a-f0-9]{64}$/.test(code.trim())) {
-    redirect('/workspace?status=invite-failed');
+    redirect(failure);
   }
   const supabase = await createSupabaseServerClient();
+  const { data: session } = await supabase.auth.getClaims();
+  if (!session?.claims.sub) redirect('/auth');
+  const { data: profile, error: profileError } = await supabase.from('profiles')
+    .select('id').eq('id', session.claims.sub).maybeSingle();
+  if (profileError) redirect(failure);
+  if (!profile) {
+    const email = session.claims.email;
+    const name = typeof email === 'string' ? email.split('@')[0].trim().slice(0, 150) : '';
+    const { error } = await supabase.rpc('save_profile', { profile_name: name || 'Member' });
+    if (error) redirect(failure);
+  }
   const { data: id, error } = await supabase.rpc('accept_workspace_invitation', { invite_hash: hashInvite(code.trim()) });
-  redirect(error || !id ? '/workspace?status=invite-failed' : '/workspace?id=' + id);
+  if (error || !id) redirect(failure);
+  redirect(fromSettings ? '/workspace/settings?id=' + id : '/ledger');
 }
 
 export async function createInvitation(_: InviteState, data: FormData): Promise<InviteState> {

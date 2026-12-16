@@ -67,6 +67,6 @@ export async function updatePassword(data: FormData) {
 export async function signOut() {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signOut({ scope: 'local' });
-  if (error) redirect('/workspace?status=sign-out-failed');
+  if (error) redirect('/workspace/settings?status=sign-out-failed');
   redirect('/auth');
 }

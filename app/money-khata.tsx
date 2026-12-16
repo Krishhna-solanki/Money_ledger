@@ -109,7 +109,7 @@ export default function MoneyKhata() {
       <header className="topbar"><div><button className="icon-button mobile-menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}>{menu ? <X size={22} /> : <Menu size={22} />}</button><h1>{title}</h1></div>
         <button className="icon-button bell" aria-label={'Reminders, ' + (profile.reminders ? reminders.length : 0)} onClick={() => open('reminders')}><Bell size={21} />{profile.reminders && reminders.length > 0 && <i />}</button></header>
       <div className="content">
-        <div className="preview-banner"><strong>Browser ledger</strong><span>Records stay in this browser. <Link href="/workspace">Open your workspace</Link></span></div>
+        <div className="preview-banner"><strong>Browser ledger</strong><span>Records stay in this browser.</span></div>
         {notice && <div className="notice" role="status">{notice}<button className="icon-button" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={17} /></button></div>}
         {page === 'dashboard' && <Dashboard accounts={accounts} payments={visiblePayments} action={act} />}
         {page === 'customers' && (customer
@@ -119,7 +119,10 @@ export default function MoneyKhata() {
         {page === 'transactions' && <Transactions {...viewProps} receipt={p => setModal({ type: 'receipt', payment: p })} />}
         {page === 'calendar' && <CalendarView accounts={accounts} />}
         {page === 'calculator' && <section className="card narrow"><Calculator /></section>}
-        {page === 'settings' && <Settings profile={profile} changeProfile={setProfile} dark={dark} theme={() => setDark(!dark)} data={data} saved={saved} />}
+        {page === 'settings' && <>
+          <section className="card"><h2>Workspace</h2><Link className="secondary" href="/workspace/settings">Workspace settings</Link></section>
+          <Settings profile={profile} changeProfile={setProfile} dark={dark} theme={() => setDark(!dark)} data={data} saved={saved} />
+        </>}
       </div>
     </main>
     <nav className="bottom-nav" aria-label="Mobile navigation">{pages.filter(([id]) => ['dashboard','customers','transactions','calendar'].includes(id)).map(([id, label, Icon]) =>
