@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { customerColumns, toCustomer } from '@/lib/supabase/customers';
-import type { Customer } from '@/lib/finance';
+import { loadWorkspaceLedger } from '@/lib/supabase/workspace-ledger';
 import MoneyKhata from '../money-khata';
 
 export default async function LedgerPage() {
@@ -23,19 +22,11 @@ export default async function LedgerPage() {
   if (!workspace) redirect('/workspace');
   const role = memberships.data.find(member => member.workspace_id === workspace.id)?.role;
 
-  const customers: Customer[] = [];
-  const pageSize = 500;
-  let cursor: string | undefined;
-  for (;;) {
-    const query = supabase.from('customers').select(customerColumns)
-      .eq('workspace_id', workspace.id).is('archived_at', null).order('id').limit(pageSize);
-    const { data: rows, error } = await (cursor ? query.gt('id', cursor) : query);
-    if (error) return <main className="content"><p role="alert">Customers could not be loaded. Refresh to try again.</p></main>;
-    customers.push(...rows.map(toCustomer));
-    if (rows.length < pageSize) break;
-    cursor = rows.at(-1)?.id;
+  try {
+    const ledger = await loadWorkspaceLedger(supabase, workspace.id);
+    return <MoneyKhata key={userId + ':' + workspace.id} userId={userId}
+      workspace={workspace} ledger={ledger} canWrite={!!role && role !== 'viewer'} />;
+  } catch {
+    return <main className="content"><p role="alert">Workspace records could not be loaded. Refresh to try again.</p></main>;
   }
-
-  return <MoneyKhata key={userId + ':' + workspace.id} userId={userId}
-    workspace={workspace} customers={customers} canWriteCustomers={!!role && role !== 'viewer'} />;
 }

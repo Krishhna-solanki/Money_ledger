@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Calculator as CalculatorIcon, LayoutDashboard, List, Menu, Settings as SettingsIcon, Users, Wallet, X } from 'lucide-react';
-import { emptyLedger, removeSampleRecords, type Data } from '@/lib/demo';
+import { removeSampleRecords, type Data } from '@/lib/demo';
 import { download } from '@/lib/documents';
 import { createSupabaseClient } from '@/lib/supabase/client';
 import { customerColumns, toCustomer } from '@/lib/supabase/customers';
-import { balance, today, type Customer, type Loan, type Owned, type Payment, type Profile } from '@/lib/finance';
+import { toPaymentMethod } from '@/lib/supabase/workspace-ledger';
+import { balance, D, today, type Customer, type Loan, type Owned, type Payment, type Profile } from '@/lib/finance';
 import { Calculator, Dialog, Empty } from './components';
 import Dashboard from './dashboard';
 import { CustomerList, CustomerProfile, LoanList, Transactions, CalendarView, Reminders } from './views';
@@ -21,16 +22,17 @@ const pages = [
 ] as const;
 type Page = typeof pages[number][0];
 type Modal = { type: string; customer?: Customer; loan?: string; payment?: Payment };
-export default function MoneyKhata({ userId: owner, workspace, customers, canWriteCustomers }: {
+export default function MoneyKhata({ userId: owner, workspace, ledger: initialLedger, canWrite }: {
   userId: string;
   workspace: { id: string; name: string };
-  customers: Customer[];
-  canWriteCustomers: boolean;
+  ledger: Data;
+  canWrite: boolean;
 }) {
   const storageKey = 'money-khata-ledger:' + owner + ':' + workspace.id;
   const [profile, setProfile] = useState<Profile>({ id: owner, role: 'staff', name: 'My account', reminders: true });
-  const [data, setData] = useState<Data>(() => ({ ...emptyLedger, customers }));
+  const [data, setData] = useState(initialLedger);
   const [legacyBackup, setLegacyBackup] = useState<string>();
+  const [workspaceBackup, setWorkspaceBackup] = useState<string>();
   const [ready, setReady] = useState(false);
   const [dark, setDark] = useState(false);
   const [page, setPage] = useState<Page>('dashboard');
@@ -45,7 +47,7 @@ export default function MoneyKhata({ userId: owner, workspace, customers, canWri
       if (stored) {
         const { loans, payments } = JSON.parse(stored) as Pick<Data, 'loans' | 'payments'>;
         if (Array.isArray(loans) && Array.isArray(payments)) {
-          setData(previous => ({ ...previous, loans, payments }));
+          if (loans.length || payments.length) setWorkspaceBackup(stored);
         }
       }
       const legacy = localStorage.getItem('money-khata-preview');
@@ -65,11 +67,10 @@ export default function MoneyKhata({ userId: owner, workspace, customers, canWri
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     if (ready) {
       try {
-        localStorage.setItem(storageKey, JSON.stringify({ loans: data.loans, payments: data.payments }));
         localStorage.setItem('khata-theme', dark ? 'dark' : 'light');
-      } catch { setNotice('Browser storage is unavailable. Changes last until this page closes.'); }
+      } catch { setNotice('Could not save the browser theme.'); }
     }
-  }, [dark, data.loans, data.payments, ready, storageKey]);
+  }, [dark, ready]);
   const accounts = useMemo(() => {
     const names = new Map(data.customers.map(c => [c.id, c.name]));
     const ledger = new Map<string, Payment[]>();
@@ -88,8 +89,12 @@ export default function MoneyKhata({ userId: owner, workspace, customers, canWri
   const reminders = accounts.filter(l => l.summary.total.gt(0) && Math.abs(Date.parse(l.due_date) - Date.parse(date)) <= 86_400_000);
   const nav = (next: Page) => { setPage(next); select(undefined); setMenu(false); };
   const open = (type: string, customer?: Customer, loan?: string) => {
-    if (type === 'customer' && (!canWriteCustomers || (customer && customer.owner_id !== owner))) {
-      setNotice('You do not have permission to change this customer.');
+    if (['customer', 'given', 'taken', 'received', 'paid'].includes(type) && !canWrite) {
+      setNotice('Your workspace access is read-only.');
+      return;
+    }
+    if (type === 'customer' && customer && customer.owner_id !== owner) {
+      setNotice('Only the customer record author can make changes.');
       return;
     }
     setModal({ type, customer, loan });
@@ -112,36 +117,51 @@ export default function MoneyKhata({ userId: owner, workspace, customers, canWri
     updateCustomer(toCustomer(row));
     saved('Customer saved.');
   };
-  const saveLoan = (record: Loan) => {
-    setData(previous => ({ ...previous, loans: [...previous.loans, record] }));
+  const saveLoan = async (record: Loan) => {
+    const { error } = await createSupabaseClient().rpc('record_workspace_loan', {
+      p_workspace: workspace.id, p_id: record.id, p_customer: record.customer_id,
+      p_direction: record.direction, p_amount: new D(record.amount).toFixed(), p_rate: new D(record.rate).toFixed(),
+      p_period: record.period, p_method: record.method, p_start: record.start_date, p_due: record.due_date,
+      p_notes: record.notes, p_visibility: record.visibility,
+    });
+    if (error) throw new Error('Loan could not be saved. Check the details and your workspace permissions.');
+    setData(previous => ({ ...previous, loans: [...previous.loans.filter(loan => loan.id !== record.id), record] }));
     saved(record.direction === 'given' ? 'Lending record saved.' : 'Borrowing record saved.');
   };
-  const savePayment = (record: Payment) => {
-    setData(previous => ({ ...previous, payments: [...previous.payments, record] }));
-    saved('Payment recorded.', { type: 'receipt', payment: record });
+  const savePayment = async (record: Payment) => {
+    const { data: createdAt, error } = await createSupabaseClient().rpc('record_workspace_payment', {
+      p_workspace: workspace.id, p_id: record.id, p_loan: record.loan_id,
+      p_component: record.kind.startsWith('principal_') ? 'principal' : 'interest',
+      p_amount: new D(record.amount).toFixed(), p_paid_on: record.paid_on,
+      p_method: toPaymentMethod(record.method), p_visibility: record.visibility,
+    });
+    if (error || !createdAt) throw new Error('Payment could not be saved. Check the details and your workspace permissions.');
+    const payment = { ...record, created_at: createdAt };
+    setData(previous => ({ ...previous, payments: [...previous.payments.filter(row => row.id !== payment.id), payment] }));
+    saved('Payment recorded.', { type: 'receipt', payment });
   };
   const toggle = (table: keyof Data, record: Owned) => {
-    if (table === 'customers') {
-      if (!canWriteCustomers || record.owner_id !== owner) return;
-      const visibility = record.visibility === 'shared' ? 'private' : 'shared';
-      void (async () => {
-        try {
-          const { data: row, error } = await createSupabaseClient().from('customers').update({ visibility })
+    if (!canWrite || record.owner_id !== owner) return;
+    const visibility = record.visibility === 'shared' ? 'private' : 'shared';
+    void (async () => {
+      try {
+        const supabase = createSupabaseClient();
+        if (table === 'customers') {
+          const { data: row, error } = await supabase.from('customers').update({ visibility })
             .eq('workspace_id', workspace.id).eq('id', record.id).select(customerColumns).single();
           if (error || !row) throw new Error('Customer visibility could not be saved.');
           updateCustomer(toCustomer(row));
-        } catch { setNotice('Customer visibility could not be saved.'); }
-      })();
-      return;
-    }
-    const flip = <T extends Owned>(row: T): T => row.id === record.id
-      ? { ...row, visibility: row.visibility === 'shared' ? 'private' : 'shared' } : row;
-    setData(previous => {
-      switch (table) {
-        case 'loans': return { ...previous, loans: previous.loans.map(flip) };
-        case 'payments': return { ...previous, payments: previous.payments.map(flip) };
-      }
-    });
+          return;
+        }
+        const id = record.id.split(':')[0];
+        const { data: row, error } = await supabase.from(table === 'loans' ? 'loans' : 'transactions')
+          .update({ visibility }).eq('workspace_id', workspace.id).eq('id', id).select('id').single();
+        if (error || !row) throw new Error('Record visibility could not be saved.');
+        setData(previous => table === 'loans'
+          ? { ...previous, loans: previous.loans.map(loan => loan.id === id ? { ...loan, visibility } : loan) }
+          : { ...previous, payments: previous.payments.map(payment => payment.id.split(':')[0] === id ? { ...payment, visibility } : payment) });
+      } catch { setNotice('Record visibility could not be saved.'); }
+    })();
   };
   const act = (id: string) => id === 'calendar' || id === 'calculator' ? nav(id) : open(id);
   const viewProps = { accounts, customers: data.customers, payments: visiblePayments, owner, toggle };
@@ -160,7 +180,7 @@ export default function MoneyKhata({ userId: owner, workspace, customers, canWri
       <header className="topbar"><div><button className="icon-button mobile-menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}>{menu ? <X size={22} /> : <Menu size={22} />}</button><h1>{title}</h1></div>
         <button className="icon-button bell" aria-label={'Reminders, ' + (profile.reminders ? reminders.length : 0)} onClick={() => open('reminders')}><Bell size={21} />{profile.reminders && reminders.length > 0 && <i />}</button></header>
       <div className="content">
-        <div className="preview-banner"><strong>{workspace.name}</strong><span>Customers sync to this workspace. Loans and payments are stored in this browser.</span></div>
+        <div className="preview-banner"><strong>{workspace.name}</strong><span>Totals reflect the records you can access in this workspace.</span></div>
         {notice && <div className="notice" role="status">{notice}<button className="icon-button" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={17} /></button></div>}
         {page === 'dashboard' && <Dashboard accounts={accounts} payments={visiblePayments} action={act} />}
         {page === 'customers' && (customer
@@ -174,6 +194,9 @@ export default function MoneyKhata({ userId: owner, workspace, customers, canWri
           <section className="card"><h2>Workspace</h2><Link className="secondary" href="/workspace/settings">Workspace settings</Link></section>
           {legacyBackup && <section className="card"><h2>Previous browser ledger</h2>
             <button className="secondary" type="button" onClick={() => download(new File([legacyBackup], 'money-khata-previous-ledger.json', { type: 'application/json' }))}>Download previous records</button>
+          </section>}
+          {workspaceBackup && <section className="card"><h2>Previous browser loans and payments</h2>
+            <button className="secondary" type="button" onClick={() => download(new File([workspaceBackup], 'money-khata-previous-workspace-records.json', { type: 'application/json' }))}>Download previous workspace records</button>
           </section>}
           <Settings profile={profile} changeProfile={setProfile} dark={dark} theme={() => setDark(!dark)} data={data} saved={saved} />
         </>}

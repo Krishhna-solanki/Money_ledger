@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Download, Share2 } from 'lucide-react';
 import type { Data } from '@/lib/demo';
 import { balance, D, kinds, methods, money, today, type Customer, type Kind, type Loan, type Method, type Payment, type Period, type Profile, type Visibility } from '@/lib/finance';
@@ -28,7 +28,8 @@ export function CustomerForm({ owner, customer, saved }: { owner: string; custom
   </Form>;
 }
 
-export function LoanForm({ owner, type, customers, customer, add, saved }: { owner: string; type: 'given' | 'taken'; customers: Customer[]; customer?: Customer; add: () => void; saved: (record: Loan) => void }) {
+export function LoanForm({ owner, type, customers, customer, add, saved }: { owner: string; type: 'given' | 'taken'; customers: Customer[]; customer?: Customer; add: () => void; saved: (record: Loan) => Promise<void> }) {
+  const requestId = useRef<string | null>(null);
   const [customerId, setCustomerId] = useState(customer?.id ?? customers[0]?.id ?? '');
   const [preview, setPreview] = useState<{ interest: string; total: string }>();
   function update(form: HTMLFormElement) {
@@ -46,7 +47,8 @@ export function LoanForm({ owner, type, customers, customer, add, saved }: { own
     const fields = strings(data);
     if (fields.due_date < fields.start_date) throw new Error('Due date must be on or after the loan date.');
     if (fields.start_date > today()) throw new Error('Loan date cannot be in the future.');
-    saved({ id: crypto.randomUUID(), owner_id: owner, direction: type, customer_id: fields.customer_id,
+    requestId.current ??= crypto.randomUUID();
+    await saved({ id: requestId.current, owner_id: owner, direction: type, customer_id: fields.customer_id,
       amount: fields.amount, rate: fields.rate, period: fields.period as Period, method: fields.method as Method,
       start_date: fields.start_date, due_date: fields.due_date, notes: fields.notes, visibility: fields.visibility as Visibility });
   }}>
@@ -66,7 +68,8 @@ export function LoanForm({ owner, type, customers, customer, add, saved }: { own
   </Form>;
 }
 
-export function PaymentForm({ owner, type, accounts, payments, customer, loanId, saved }: { owner: string; type: 'received' | 'paid'; accounts: Account[]; payments: Payment[]; customer?: Customer; loanId?: string; saved: (payment: Payment) => void }) {
+export function PaymentForm({ owner, type, accounts, payments, customer, loanId, saved }: { owner: string; type: 'received' | 'paid'; accounts: Account[]; payments: Payment[]; customer?: Customer; loanId?: string; saved: (payment: Payment) => Promise<void> }) {
+  const requestId = useRef<string | null>(null);
   const items = accounts.filter(l => l.direction === (type === 'received' ? 'given' : 'taken') && (!customer || l.customer_id === customer.id));
   const [loan, setLoan] = useState(loanId ?? items[0]?.id ?? '');
   const [kind, setKind] = useState<Kind>(('interest_' + type) as Kind);
@@ -82,7 +85,8 @@ export function PaymentForm({ owner, type, accounts, payments, customer, loanId,
     if (!account) throw new Error('Choose a loan.');
     const fields = strings(data);
     if (fields.paid_on < account.start_date || fields.paid_on > today()) throw new Error('The payment date must be between the loan date and today.');
-    saved({ id: crypto.randomUUID(), owner_id: owner, loan_id: account.id, kind: fields.kind as Kind,
+    requestId.current ??= crypto.randomUUID();
+    await saved({ id: requestId.current, owner_id: owner, loan_id: account.id, kind: fields.kind as Kind,
       amount: fields.amount, paid_on: fields.paid_on, created_at: new Date().toISOString(), method: fields.method, visibility: fields.visibility as Visibility });
   }}>
     <div className="fields">
@@ -161,6 +165,6 @@ export function Settings({ profile, changeProfile, dark, theme, data, saved }: {
       changeProfile({ ...profile, reminders: data.has('reminders') }); saved('Reminder preference updated for this session.');
     }}><label className="check"><input type="checkbox" name="reminders" defaultChecked={profile.reminders} /> Show due-date reminders</label></Form></section>
     <section className="card"><h2>Appearance</h2><p className="muted">Choose a theme for this browser.</p><button className="secondary" onClick={theme}>{dark ? 'Use light mode' : 'Use dark mode'}</button></section>
-    <section className="card"><h2>Export</h2><p className="muted">Download this workspace’s visible customers and your browser records as JSON.</p><button className="secondary" onClick={backup}><Download size={17} /> Export records</button></section>
+    <section className="card"><h2>Export</h2><p className="muted">Download this workspace’s visible customers, loans and payments as JSON.</p><button className="secondary" onClick={backup}><Download size={17} /> Export records</button></section>
   </div>;
 }

@@ -1022,6 +1022,36 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_workspace_loan: {
+        Args: {
+          p_workspace: string
+          p_id: string
+          p_customer: string
+          p_direction: Database["public"]["Enums"]["loan_direction"]
+          p_amount: string
+          p_rate: string
+          p_period: Database["public"]["Enums"]["interest_period"]
+          p_method: Database["public"]["Enums"]["interest_method"]
+          p_start: string
+          p_due: string
+          p_notes: string
+          p_visibility: Database["public"]["Enums"]["record_visibility"]
+        }
+        Returns: string
+      }
+      record_workspace_payment: {
+        Args: {
+          p_workspace: string
+          p_id: string
+          p_loan: string
+          p_component: string
+          p_amount: string
+          p_paid_on: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_visibility: Database["public"]["Enums"]["record_visibility"]
+        }
+        Returns: string
+      }
       accept_workspace_invitation: { Args: { invite_hash: string }; Returns: string }
       create_workspace: { Args: { workspace_name: string }; Returns: string }
       create_workspace_invitation: {

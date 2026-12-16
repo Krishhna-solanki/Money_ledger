@@ -11,9 +11,9 @@ Production URL: [money-khata.netlify.app](https://money-khata.netlify.app/). Net
 | 2 | Schema migrations, database types and RLS were verified locally. Both migrations were applied to the configured Supabase project and 19 RLS-enabled tables were verified. | COMPLETED |
 | 3 | Auth routes and workspace onboarding are implemented. Hosted onboarding functions are applied. Live email and signed-in browser tests remain pending. | TESTING |
 | 4 | Workspace customer reads, search, creation, author edits, visibility and switching are implemented. Archive, document access and verified financial history remain pending. | IN PROGRESS |
-| 5 | Integrate lending and borrowing records, initial terms, dates, schedules and status. Verify persistence, zero-interest and multiple loans per customer. Enable production payment and settlement workflows after the Phase 6–7 checks. | NOT STARTED |
+| 5 | Workspace-scoped lending, borrowing, initial terms and payment recording are integrated. Schedule and settlement workflows remain pending. | IN PROGRESS |
 | 6 | Approve interest and rounding conventions, then implement decimal-safe accrual, effective-dated rates, allocations and settlement calculations. Verify the brief's four cases and boundary, rounding, backdated and reversal cases. | NOT STARTED |
-| 7 | Post disbursements, repayments, allocations, accruals, adjustments, settlements and reversals through atomic database functions. Verify payment methods, references, debit and credit, opening and closing balances, retries, concurrent submissions and audit history. | NOT STARTED |
+| 7 | Atomic disbursements, repayments and allocations are integrated, including request deduplication. Accrual posting, adjustments, reversals and audit workflows remain pending. | IN PROGRESS |
 | 8 | Add many-to-many source allocation and realized versus expected interest margin. Verify allocation limits, cash funding and separately tracked third-party relationships. Exclude internal allocations from customer exports. | NOT STARTED |
 | 9 | Populate dashboard cards, recent transactions, monthly charts and cash flow from authorized database records. Reconcile metrics with the ledger and distinguish accrued and realized amounts. | NOT STARTED |
 | 10 | Drive daily, weekly, monthly and agenda views from repayment schedules and personal reminders. Verify recurrence, custom offsets, overdue status and Asia/Kolkata date boundaries. | NOT STARTED |
@@ -108,4 +108,10 @@ Use customer-scoped report data and omit internal funding, private notes and unr
 ## Workspace customers
 
 - Customer reads, inserts and author edits are scoped to the selected workspace. The hosted migration adds authenticated column grants and row policies. Local and hosted database checks verified customer creation and editing, cross-workspace isolation and blocked viewer writes.
-- New browser loans and payments use account and workspace-specific storage. Previous browser records are available as a download from dashboard Settings. Import into Supabase and loan and payment synchronization are separate work.
+- Previous browser records are available as a download from dashboard Settings. Import into Supabase remains separate work.
+
+## Workspace loans and payments
+
+- Added atomic database functions to post loans with their initial terms and disbursement, and payments with a principal or interest allocation. The functions validate membership, visibility, dates and decimal input, and deduplicate repeated requests.
+- The dashboard loads visible customers, loans and payments from the active workspace. Its existing interest and balance calculations continue to use visible records. Schedule, accrual, settlement and reversal workflows remain pending.
+- Local and hosted SQL checks verified lending, borrowing, payment recording, exact amounts, repeated requests, read-only roles and cross-workspace isolation. Existing browser records were left available for download.
