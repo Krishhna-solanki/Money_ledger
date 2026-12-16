@@ -5,11 +5,13 @@
   --bg:#f5f5fa; --card:#fff; --ink:#211b37; --muted:#635d76; --line:#e6e2ef;
   --purple:#6845d6; --accent:#6945d6; --soft:#efe9ff; --sidebar:#211735;
   --control:#faf9fe; --green:#177754; --amber:#965a11; --blue:#3565a6; --red:#ad344d;
+  --chart-income:#6845d6; --chart-expenses:#695a97;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
   --bg:#181425; --card:#241e33; --ink:#faf7ff; --muted:#c0b6d2; --line:#3e344f;
   --accent:#c3b0ff; --soft:#372756; --control:#1c162a; --green:#7edbb1; --amber:#ffd099; --blue:#9bccff; --red:#ffa0b2;
+  --chart-income:#b49aff; --chart-expenses:#a2afd9;
 }
 * { box-sizing:border-box }
 body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; font-size:14px; line-height:1.5 }
@@ -116,8 +118,9 @@ dialog::backdrop { background:#170e2c91 }
   width:min(100%,460px); padding:clamp(22px,6vw,42px); border:1px solid var(--line);
   border-radius:22px; background:var(--card); box-shadow:0 18px 60px #28194917;
 }
-.auth-brand { padding:0; margin-bottom:28px }
-.auth-brand > span { width:44px; height:44px }
+.auth-card-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:28px }
+.auth-card-header .brand { padding:0 }
+.auth-card-header .brand > span { flex:none; width:44px; height:44px }
 .auth-heading { margin-bottom:22px }
 .auth-heading h1 { font-size:clamp(1.5rem,4.5vw,1.95rem); line-height:1.16 }
 .auth-heading p { margin-top:7px; color:var(--muted) }
@@ -132,6 +135,7 @@ dialog::backdrop { background:#170e2c91 }
 .auth-password button:hover { background:var(--soft); color:var(--ink) }
 .auth-form .auth-submit { min-height:48px; width:100%; margin-top:3px }
 .auth-card a { color:var(--accent); font-weight:720; text-underline-offset:3px }
+.auth-card a.primary { color:#fff }
 .auth-card a:hover { text-decoration:underline }
 .auth-recovery { justify-self:end; margin-top:-5px }
 .auth-switch { margin-top:22px; padding-top:19px; border-top:1px solid var(--line); color:var(--muted); text-align:center }
@@ -139,6 +143,28 @@ dialog::backdrop { background:#170e2c91 }
 .auth-message-error { border-inline-start:3px solid var(--red); color:var(--red); background:var(--control) }
 .auth-card .install-app { margin-top:18px; text-align:center }
 .install-help { display:grid; gap:7px; margin-top:10px; color:var(--muted); text-align:left }
+.workspace-settings-link { display:inline-flex; align-items:center; gap:7px }
+.workspace-settings { max-width:1040px; gap:16px; padding-block:22px 42px }
+.workspace-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap }
+.workspace-masthead {
+  display:flex; align-items:center; gap:14px; border:1px solid var(--line); border-radius:18px;
+  padding:clamp(16px,4vw,28px); background:linear-gradient(105deg,var(--soft),var(--card));
+}
+.workspace-emblem {
+  display:grid; place-items:center; flex:none; width:48px; height:48px; border-radius:14px;
+  background:var(--purple); color:#fff;
+}
+.workspace-masthead p { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin-top:4px; color:var(--muted); overflow-wrap:anywhere }
+.workspace-role { border:1px solid var(--line); border-radius:6px; color:var(--accent); background:var(--card); padding:2px 7px; font-size:.76rem; text-transform:capitalize }
+.workspace-settings-grid { align-items:start; gap:14px }
+.workspace-settings-grid .card { padding:clamp(16px,3vw,23px) }
+.workspace-settings-grid h2 { display:flex; align-items:center; gap:8px; margin-bottom:15px }
+.workspace-settings-grid h2 svg { flex:none; color:var(--accent) }
+.workspace-settings-grid .form { display:grid; gap:12px }
+.workspace-settings-grid .form + .form { margin-top:16px; padding-top:16px; border-top:1px solid var(--line) }
+.workspace-settings-grid form > button { justify-self:start }
+.workspace-settings-grid input:not([type=checkbox]),.workspace-settings-grid select { min-height:44px; font-size:16px }
+.topbar > .topbar-actions { flex:none }
 .bottom-nav,.mobile-menu,.menu-scrim { display:none }
 @media(max-width:950px) {
   .shell { grid-template-columns:190px minmax(0,1fr) }

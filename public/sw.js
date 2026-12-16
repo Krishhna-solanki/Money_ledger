@@ -1,4 +1,4 @@
-const OFFLINE_CACHE = 'money-khata-offline-v1';
+const OFFLINE_CACHE = 'money-khata-offline-v2';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', event => {

@@ -7,6 +7,7 @@ import { balance, D, kinds, methods, money, today, type Customer, type Kind, typ
 import { download, pdf, share } from '@/lib/documents';
 import { amountProps, dateProps, Empty, ErrorText, errorMessage, Field, Form, interestMethods, rateProps, rates, Select, strings, Visibility as VisibilityField } from './components';
 import type { Account } from './dashboard';
+import { ThemePreference } from './theme';
 
 const loanNames = (customers: Customer[]): [string, string][] => customers.map(c => [c.id, c.name + ' · ' + c.mobile]);
 
@@ -148,8 +149,8 @@ export function Receipt({ payment, accounts, customers, payments }: { payment: P
     <ErrorText>{error}</ErrorText></>;
 }
 
-export function Settings({ profile, changeProfile, dark, theme, data, saved }: {
-  profile: Profile; changeProfile: (profile: Profile) => void; dark: boolean; theme: () => void;
+export function Settings({ profile, changeProfile, data, saved }: {
+  profile: Profile; changeProfile: (profile: Profile) => void;
   data: Data; saved: (message: string) => void;
 }) {
   function backup() {
@@ -164,7 +165,7 @@ export function Settings({ profile, changeProfile, dark, theme, data, saved }: {
     <section className="card"><h2>Reminders</h2><Form label="Save reminders" submit={async data => {
       changeProfile({ ...profile, reminders: data.has('reminders') }); saved('Reminder preference updated for this session.');
     }}><label className="check"><input type="checkbox" name="reminders" defaultChecked={profile.reminders} /> Show due-date reminders</label></Form></section>
-    <section className="card"><h2>Appearance</h2><p className="muted">Choose a theme for this browser.</p><button className="secondary" onClick={theme}>{dark ? 'Use light mode' : 'Use dark mode'}</button></section>
+    <section className="card"><h2>Appearance</h2><ThemePreference /></section>
     <section className="card"><h2>Export</h2><p className="muted">Download this workspace’s visible customers, loans and payments as JSON.</p><button className="secondary" onClick={backup}><Download size={17} /> Export records</button></section>
   </div>;
 }

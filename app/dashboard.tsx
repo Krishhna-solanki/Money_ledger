@@ -46,7 +46,19 @@ export default function Dashboard({ accounts, payments, action }: { accounts: Ac
     <section><h2>Overview</h2><div className="metric-grid">{metrics.map(([label, value, Icon, tone]) =>
       <div className="card metric" key={label}><span className={'metric-icon ' + tone}><Icon size={18} /></span><span className="muted">{label}</span><strong title={value}>{value}</strong></div>)}</div></section>
     <section className="dashboard-lower"><article className="card chart"><h2>Monthly income & expenses</h2><p className="muted">Interest received and paid over the last six months</p><div className="chart-area">
-      <ResponsiveContainer width="100%" height="100%" minWidth={0}><BarChart data={series}><CartesianGrid vertical={false} stroke="var(--line)" /><XAxis dataKey="month" /><YAxis tickFormatter={n => n >= 1000 ? (n / 1000) + 'k' : String(n)} width={44} /><Tooltip formatter={value => money(String(value ?? 0))} /><Legend /><Bar dataKey="Income" fill="#7955e7" radius={[5,5,0,0]} /><Bar dataKey="Expenses" fill="#a9a1d6" radius={[5,5,0,0]} /></BarChart></ResponsiveContainer>
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <BarChart data={series}>
+          <CartesianGrid vertical={false} stroke="var(--line)" />
+          <XAxis dataKey="month" tick={{ fill: 'var(--muted)' }} />
+          <YAxis tick={{ fill: 'var(--muted)' }} tickFormatter={n => n >= 1000 ? (n / 1000) + 'k' : String(n)} width={44} />
+          <Tooltip formatter={value => money(String(value ?? 0))} cursor={{ fill: 'var(--soft)' }}
+            contentStyle={{ background: 'var(--card)', borderColor: 'var(--line)', color: 'var(--ink)' }}
+            labelStyle={{ color: 'var(--ink)' }} />
+          <Legend />
+          <Bar dataKey="Income" fill="var(--chart-income)" radius={[5,5,0,0]} />
+          <Bar dataKey="Expenses" fill="var(--chart-expenses)" radius={[5,5,0,0]} />
+        </BarChart>
+      </ResponsiveContainer>
     </div></article><article className="card"><h2>Payment schedule</h2><p className="muted">{due.length} today · {upcoming.length} upcoming · {overdue.length} overdue</p><button className="secondary" onClick={() => action('calendar')}>Open calendar</button></article></section>
   </>;
 }

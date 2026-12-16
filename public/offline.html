@@ -4,11 +4,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1b1730">
   <title>Money Khata — Offline</title>
+  <script>
+    let saved;
+    try { saved = localStorage.getItem('khata-theme'); } catch {}
+    const dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  </script>
   <style>
-    body { margin:0; padding:24px; min-height:100dvh; box-sizing:border-box; display:grid; place-items:center; background:#f5f5fa; color:#211b37; font:16px system-ui,sans-serif }
-    main { width:min(100%,400px); box-sizing:border-box; background:white; padding:28px; border:1px solid #e6e2ef; border-radius:16px }
+    :root { color-scheme:light; --bg:#f5f5fa; --ink:#211b37; --card:#fff; --line:#e6e2ef; --accent:#5534b8 }
+    :root[data-theme=dark] { color-scheme:dark; --bg:#181425; --ink:#faf7ff; --card:#241e33; --line:#3e344f; --accent:#c3b0ff }
+    body { margin:0; padding:24px; min-height:100dvh; box-sizing:border-box; display:grid; place-items:center; background:var(--bg); color:var(--ink); font:16px system-ui,sans-serif }
+    main { width:min(100%,400px); box-sizing:border-box; background:var(--card); padding:28px; border:1px solid var(--line); border-radius:16px }
     h1 { margin:0; font-size:1.5rem }
-    a { display:inline-block; margin-top:8px; color:#5534b8; font-weight:700 }
+    a { display:inline-block; margin-top:8px; color:var(--accent); font-weight:700 }
   </style>
   <main>
     <h1>You’re offline</h1>

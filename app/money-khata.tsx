@@ -12,6 +12,7 @@ import { balance, D, today, type Customer, type Loan, type Owned, type Payment, 
 import { Calculator, Dialog, Empty } from './components';
 import Dashboard from './dashboard';
 import { InstallApp } from './install-app';
+import { ThemeToggle } from './theme';
 import { CustomerList, CustomerProfile, LoanList, Transactions, CalendarView, Reminders } from './views';
 import { CustomerForm, LoanForm, PaymentForm, Settings, WhatsApp, Receipt } from './workflows';
 
@@ -35,7 +36,6 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
   const [legacyBackup, setLegacyBackup] = useState<string>();
   const [workspaceBackup, setWorkspaceBackup] = useState<string>();
   const [ready, setReady] = useState(false);
-  const [dark, setDark] = useState(false);
   const [page, setPage] = useState<Page>('dashboard');
   const [selected, select] = useState<string>();
   const [modal, setModal] = useState<Modal>();
@@ -58,20 +58,11 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
           setLegacyBackup(JSON.stringify(records, null, 2));
         }
       }
-      setDark(localStorage.getItem('khata-theme') === 'dark');
     } catch { setNotice('Could not read the browser ledger.'); }
     setReady(true);
     const timer = setInterval(() => setDate(today()), 30_000);
     return () => clearInterval(timer);
   }, [storageKey]);
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    if (ready) {
-      try {
-        localStorage.setItem('khata-theme', dark ? 'dark' : 'light');
-      } catch { setNotice('Could not save the browser theme.'); }
-    }
-  }, [dark, ready]);
   const accounts = useMemo(() => {
     const names = new Map(data.customers.map(c => [c.id, c.name]));
     const ledger = new Map<string, Payment[]>();
@@ -179,7 +170,7 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
     {menu && <button className="menu-scrim" aria-label="Close navigation" onClick={() => setMenu(false)} />}
     <main className="workspace">
       <header className="topbar"><div><button className="icon-button mobile-menu" aria-label={menu ? 'Close menu' : 'Open menu'} onClick={() => setMenu(!menu)}>{menu ? <X size={22} /> : <Menu size={22} />}</button><h1>{title}</h1></div>
-        <button className="icon-button bell" aria-label={'Reminders, ' + (profile.reminders ? reminders.length : 0)} onClick={() => open('reminders')}><Bell size={21} />{profile.reminders && reminders.length > 0 && <i />}</button></header>
+        <div className="topbar-actions"><ThemeToggle /><button className="icon-button bell" aria-label={'Reminders, ' + (profile.reminders ? reminders.length : 0)} onClick={() => open('reminders')}><Bell size={21} />{profile.reminders && reminders.length > 0 && <i />}</button></div></header>
       <div className="content">
         <div className="preview-banner"><strong>{workspace.name}</strong><span>Totals reflect the records you can access in this workspace.</span></div>
         {notice && <div className="notice" role="status">{notice}<button className="icon-button" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={17} /></button></div>}
@@ -200,7 +191,7 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
           {workspaceBackup && <section className="card"><h2>Previous browser loans and payments</h2>
             <button className="secondary" type="button" onClick={() => download(new File([workspaceBackup], 'money-khata-previous-workspace-records.json', { type: 'application/json' }))}>Download previous workspace records</button>
           </section>}
-          <Settings profile={profile} changeProfile={setProfile} dark={dark} theme={() => setDark(!dark)} data={data} saved={saved} />
+          <Settings profile={profile} changeProfile={setProfile} data={data} saved={saved} />
         </>}
       </div>
     </main>

@@ -3,6 +3,7 @@ import { Wallet } from 'lucide-react';
 import { sendPasswordReset, signIn, signUp } from './actions';
 import { AuthSubmit, PasswordField } from './form-controls';
 import { InstallApp } from '../install-app';
+import { ThemeToggle } from '../theme';
 
 const messages: Record<string, string> = {
   invalid: 'Check your email and password.',
@@ -23,7 +24,7 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
 
   return <main className="auth-shell auth-page">
     <section className="auth-card" aria-labelledby="auth-title">
-      <header className="auth-brand brand"><span><Wallet size={23} aria-hidden="true" /></span>Money Khata</header>
+      <header className="auth-card-header"><div className="brand"><span><Wallet size={23} aria-hidden="true" /></span>Money Khata</div><ThemeToggle /></header>
       <div className="auth-heading">
         <h1 id="auth-title">{reset ? 'Reset your password' : signup ? 'Create your account' : 'Sign in to your workspace'}</h1>
         {(reset || signup) && <p>{reset ? 'Enter your email to receive a reset link.' : 'Verify your email to get started.'}</p>}
