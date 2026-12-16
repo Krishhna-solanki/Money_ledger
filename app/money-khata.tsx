@@ -11,6 +11,7 @@ import { toPaymentMethod } from '@/lib/supabase/workspace-ledger';
 import { balance, D, today, type Customer, type Loan, type Owned, type Payment, type Profile } from '@/lib/finance';
 import { Calculator, Dialog, Empty } from './components';
 import Dashboard from './dashboard';
+import { InstallApp } from './install-app';
 import { CustomerList, CustomerProfile, LoanList, Transactions, CalendarView, Reminders } from './views';
 import { CustomerForm, LoanForm, PaymentForm, Settings, WhatsApp, Receipt } from './workflows';
 
@@ -191,6 +192,7 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
         {page === 'calendar' && <CalendarView accounts={accounts} />}
         {page === 'calculator' && <section className="card narrow"><Calculator /></section>}
         {page === 'settings' && <>
+          <InstallApp />
           <section className="card"><h2>Workspace</h2><Link className="secondary" href="/workspace/settings">Workspace settings</Link></section>
           {legacyBackup && <section className="card"><h2>Previous browser ledger</h2>
             <button className="secondary" type="button" onClick={() => download(new File([legacyBackup], 'money-khata-previous-ledger.json', { type: 'application/json' }))}>Download previous records</button>

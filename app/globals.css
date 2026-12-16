@@ -137,6 +137,8 @@ dialog::backdrop { background:#170e2c91 }
 .auth-switch { margin-top:22px; padding-top:19px; border-top:1px solid var(--line); color:var(--muted); text-align:center }
 .auth-message { margin-bottom:17px; padding:10px 12px; border-radius:8px; background:var(--soft); color:var(--ink) }
 .auth-message-error { border-inline-start:3px solid var(--red); color:var(--red); background:var(--control) }
+.auth-card .install-app { margin-top:18px; text-align:center }
+.install-help { display:grid; gap:7px; margin-top:10px; color:var(--muted); text-align:left }
 .bottom-nav,.mobile-menu,.menu-scrim { display:none }
 @media(max-width:950px) {
   .shell { grid-template-columns:190px minmax(0,1fr) }

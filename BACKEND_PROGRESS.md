@@ -21,7 +21,7 @@ Production URL: [money-khata.netlify.app](https://money-khata.netlify.app/). Net
 | 12 | Extend editable WhatsApp drafts to customer, loan, transaction and calendar workflows, with the requested message types. Verify phone normalization and handoff for manual sending. | NOT STARTED |
 | 13 | Add customer and loan statements, receipts, interest and outstanding reports, monthly and internal financial reports, plus CSV or Excel export. Check date filters, branding, Unicode font rendering, print, sharing and privacy. | NOT STARTED |
 | 14 | Verify RLS, permissions, private files, atomic writes and audit logs. Test encrypted database and file backup and restore. Review applicable lending and privacy obligations before using real records. | NOT STARTED |
-| 15 | Complete icons, service worker, offline shell, connectivity feedback and mobile install. Deploy through GitHub and Netlify, configure Auth redirects, and verify login, payments and push on mobile. | NOT STARTED |
+| 15 | Install controls, manifest icons and a static offline fallback are implemented. Signed-in mobile workflows and push remain pending. | IN PROGRESS |
 
 ## Phase 0 audit
 

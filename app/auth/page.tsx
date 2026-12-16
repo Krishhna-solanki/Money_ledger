@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Wallet } from 'lucide-react';
 import { sendPasswordReset, signIn, signUp } from './actions';
 import { AuthSubmit, PasswordField } from './form-controls';
+import { InstallApp } from '../install-app';
 
 const messages: Record<string, string> = {
   invalid: 'Check your email and password.',
@@ -42,6 +43,7 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
           ? <>Already have an account? <Link href="/auth">Sign in</Link></>
           : <>New to Money Khata? <Link href="/auth?mode=signup">Create account</Link></>}
       </nav>
+      <InstallApp />
     </section>
   </main>;
 }

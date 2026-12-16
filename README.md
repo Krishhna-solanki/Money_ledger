@@ -2,6 +2,8 @@
 
 Production site: [Money Khata](https://money-khata.netlify.app/).
 
+Use **Install app** on the sign-in screen or in dashboard Settings. On iPhone or iPad, open the site in Safari and use **Share → Add to Home Screen**. Workspace data requires an internet connection.
+
 A mobile-friendly Next.js and TypeScript UI with Tailwind CSS and Recharts. Customers, loans, and payments save to the selected Supabase workspace.
 
 ## Run locally
