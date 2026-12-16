@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { Wallet } from 'lucide-react';
 import { sendPasswordReset, signIn, signUp } from './actions';
+import { AuthSubmit, PasswordField } from './form-controls';
 
 const messages: Record<string, string> = {
   invalid: 'Check your email and password.',
@@ -15,21 +17,30 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
   const signup = mode === 'signup';
   const reset = mode === 'reset';
   const label = signup ? 'Create account' : reset ? 'Send reset link' : 'Sign in';
+  const message = typeof status === 'string' && Object.hasOwn(messages, status) ? messages[status] : null;
+  const informative = status === 'check-email' || status === 'check-reset';
 
-  return <main className="auth-shell">
-    <section className="card narrow">
-      <h1>Money Khata</h1>
-      <h2>{label}</h2>
-      {typeof status === 'string' && messages[status] && <p role="status">{messages[status]}</p>}
-      <form action={signup ? signUp : reset ? sendPasswordReset : signIn} className="form">
-        <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-        {!reset && <label className="field"><span>Password</span>
-          <input name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 10 : undefined} required />
-        </label>}
-        <button className="primary" type="submit">{label}</button>
+  return <main className="auth-shell auth-page">
+    <section className="auth-card" aria-labelledby="auth-title">
+      <header className="auth-brand brand"><span><Wallet size={23} aria-hidden="true" /></span>Money Khata</header>
+      <div className="auth-heading">
+        <h1 id="auth-title">{reset ? 'Reset your password' : signup ? 'Create your account' : 'Sign in to your workspace'}</h1>
+        {(reset || signup) && <p>{reset ? 'Enter your email to receive a reset link.' : 'Verify your email to get started.'}</p>}
+      </div>
+      {message && <p className={informative ? 'auth-message' : 'auth-message auth-message-error'}
+        role={informative ? 'status' : 'alert'}>{message}</p>}
+      <form action={signup ? signUp : reset ? sendPasswordReset : signIn} className="auth-form">
+        <label className="field"><span>Email address</span>
+          <input name="email" type="email" autoComplete="email" maxLength={254} required />
+        </label>
+        {!reset && <PasswordField signup={signup} />}
+        {!signup && !reset && <Link className="auth-recovery" href="/auth?mode=reset">Forgot password?</Link>}
+        <AuthSubmit label={label} />
       </form>
-      <nav className="buttons" aria-label="Account">
-        {!signup && !reset ? <><Link href="/auth?mode=signup">Create account</Link><Link href="/auth?mode=reset">Forgot password</Link></> : <Link href="/auth">Back to sign in</Link>}
+      <nav className="auth-switch" aria-label="Account">
+        {reset ? <Link href="/auth">Back to sign in</Link> : signup
+          ? <>Already have an account? <Link href="/auth">Sign in</Link></>
+          : <>New to Money Khata? <Link href="/auth?mode=signup">Create account</Link></>}
       </nav>
     </section>
   </main>;
