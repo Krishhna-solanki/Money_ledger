@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Calculator as CalculatorIcon, LayoutDashboard, List, Menu, Settings as SettingsIcon, Users, Wallet, X } from 'lucide-react';
-import { removeSampleRecords, type Data } from '@/lib/demo';
+import type { Data } from '@/lib/demo';
 import { download } from '@/lib/documents';
 import { createSupabaseClient } from '@/lib/supabase/client';
 import { customerColumns, toCustomer } from '@/lib/supabase/customers';
@@ -33,7 +33,6 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
   const storageKey = 'money-khata-ledger:' + owner + ':' + workspace.id;
   const [profile, setProfile] = useState<Profile>({ id: owner, role: 'staff', name: 'My account', reminders: true });
   const [data, setData] = useState(initialLedger);
-  const [legacyBackup, setLegacyBackup] = useState<string>();
   const [workspaceBackup, setWorkspaceBackup] = useState<string>();
   const [ready, setReady] = useState(false);
   const [page, setPage] = useState<Page>('dashboard');
@@ -49,13 +48,6 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
         const { loans, payments } = JSON.parse(stored) as Pick<Data, 'loans' | 'payments'>;
         if (Array.isArray(loans) && Array.isArray(payments)) {
           if (loans.length || payments.length) setWorkspaceBackup(stored);
-        }
-      }
-      const legacy = localStorage.getItem('money-khata-preview');
-      if (legacy) {
-        const records = removeSampleRecords(JSON.parse(legacy) as Data);
-        if (records.customers.length || records.loans.length || records.payments.length) {
-          setLegacyBackup(JSON.stringify(records, null, 2));
         }
       }
     } catch { setNotice('Could not read the browser ledger.'); }
@@ -185,9 +177,6 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
         {page === 'settings' && <>
           <InstallApp />
           <section className="card"><h2>Workspace</h2><Link className="secondary" href="/workspace/settings">Workspace settings</Link></section>
-          {legacyBackup && <section className="card"><h2>Previous browser ledger</h2>
-            <button className="secondary" type="button" onClick={() => download(new File([legacyBackup], 'money-khata-previous-ledger.json', { type: 'application/json' }))}>Download previous records</button>
-          </section>}
           {workspaceBackup && <section className="card"><h2>Previous browser loans and payments</h2>
             <button className="secondary" type="button" onClick={() => download(new File([workspaceBackup], 'money-khata-previous-workspace-records.json', { type: 'application/json' }))}>Download previous workspace records</button>
           </section>}

@@ -115,3 +115,10 @@ Use customer-scoped report data and omit internal funding, private notes and unr
 - Added atomic database functions to post loans with their initial terms and disbursement, and payments with a principal or interest allocation. The functions validate membership, visibility, dates and decimal input, and deduplicate repeated requests.
 - The dashboard loads visible customers, loans and payments from the active workspace. Its existing interest and balance calculations continue to use visible records. Schedule, accrual, settlement and reversal workflows remain pending.
 - Local and hosted SQL checks verified lending, borrowing, payment recording, exact amounts, repeated requests, read-only roles and cross-workspace isolation. Existing browser records were left available for download.
+
+## Workspace access audit
+
+- Two independently owned test workspaces verified the Supabase read and write boundaries for workspace memberships, customers, loans, repayments, allocations and invitations. A revoked member lost access. The hosted checks ran in a transaction that rolled back.
+- Signed-out route checks confirmed redirects to login and private, no-store cache headers. Anonymous Supabase reads revealed no records across eight checked tables. The npm production dependency audit reported zero known advisories at the time of testing.
+- Removed the app export for old browser data that had no account binding. Account- and workspace-scoped exports remain available. The selected workspace cookie is cleared on sign-out.
+- Supabase Security Advisor reported leaked-password protection disabled. The test scope used database identities and signed-out live HTTP requests. Real-user email delivery and signed-in browser checks remain pending.

@@ -30,7 +30,7 @@ The preview still uses browser records. See [the backend progress tracker](BACKE
 
 ## Accounts and workspaces
 
-The homepage opens the workspace entry screen, or the login screen if signed out. Use `/auth` to sign up or sign in. From the dashboard, use **Settings → Workspace settings** to change the active workspace. Dashboard totals reflect the records the current user can access. Older browser records can be downloaded from dashboard Settings on the browser that holds them.
+The homepage opens the workspace entry screen, or the login screen if signed out. Use `/auth` to sign up or sign in. From the dashboard, use **Settings → Workspace settings** to change the active workspace. Dashboard totals reflect the records the current user can access. Account- and workspace-scoped browser backups can be downloaded from dashboard Settings on the browser that holds them.
 
 For production, use `https://money-khata.netlify.app/` as the Supabase Auth Site URL. Allow `https://money-khata.netlify.app/auth/confirm` and `https://money-khata.netlify.app/auth/confirm?flow=recovery` for email callbacks. Set `MONEY_KHATA_SITE_URL` to the production URL if overriding the app default, and configure the Supabase project URL and publishable key in Netlify's environment variables.
 

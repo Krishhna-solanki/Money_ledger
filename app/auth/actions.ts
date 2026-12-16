@@ -68,5 +68,6 @@ export async function signOut() {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) redirect('/workspace/settings?status=sign-out-failed');
+  (await cookies()).delete('money-khata-workspace');
   redirect('/auth');
 }
