@@ -28,7 +28,7 @@ The preview still uses browser records. See [the backend progress tracker](BACKE
 
 ## Accounts and workspaces
 
-The browser ledger is available at `/`. Use `/auth` to sign up or sign in and `/workspace` to manage your profile and workspaces. The signed-in workspace area is separate from browser ledger data.
+The homepage opens the signed-in workspace, or the login screen if signed out. Use `/auth` to sign up or sign in. The browser ledger is available from your workspace at `/ledger`.
 
 For production, use `https://money-khata.netlify.app/` as the Supabase Auth Site URL. Allow `https://money-khata.netlify.app/auth/confirm` and `https://money-khata.netlify.app/auth/confirm?flow=recovery` for email callbacks. Set `MONEY_KHATA_SITE_URL` to the production URL if overriding the app default, and configure the Supabase project URL and publishable key in Netlify's environment variables.
 

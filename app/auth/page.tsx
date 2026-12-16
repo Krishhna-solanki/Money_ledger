@@ -30,7 +30,6 @@ export default async function AuthPage({ searchParams }: { searchParams: Promise
       </form>
       <nav className="buttons" aria-label="Account">
         {!signup && !reset ? <><Link href="/auth?mode=signup">Create account</Link><Link href="/auth?mode=reset">Forgot password</Link></> : <Link href="/auth">Back to sign in</Link>}
-        <Link href="/">Open demo</Link>
       </nav>
     </section>
   </main>;

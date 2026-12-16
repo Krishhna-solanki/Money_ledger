@@ -31,7 +31,7 @@ export default async function WorkspacePage({ searchParams }: { searchParams: Pr
 
   return <main className="content">
     <header className="section-head"><h1>Workspaces</h1><div className="buttons">
-      <Link href="/">Open demo</Link>
+      <Link href="/ledger">Open browser ledger</Link>
       <form action={signOut}><button className="secondary" type="submit">Sign out</button></form>
     </div></header>
     {typeof params.status === 'string' && messages[params.status] && <p role="status">{messages[params.status]}</p>}
