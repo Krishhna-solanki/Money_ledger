@@ -13,7 +13,7 @@ export async function signInByUsername(username: string, password: string) {
     headers: { apikey: key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
     cache: 'no-store',
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) return null;
