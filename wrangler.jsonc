@@ -4,8 +4,10 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "preview_urls": false,
   "keep_vars": true,
   "vars": {
+    "MONEY_KHATA_SITE_URL": "https://money-khata.vaishnavharshita05.workers.dev",
     "NEXT_PUBLIC_SUPABASE_URL": "https://txrywbsfqioopxtoccah.supabase.co",
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_RYEEM2BYSTxBmSRhA3kLiA_PUVhxgq5"
   },
