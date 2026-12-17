@@ -66,7 +66,7 @@ export function Calculator() {
       <Field label="Start date"><input name="start" {...dateProps} defaultValue={today()} /></Field>
       <Field label="End date"><input name="end" {...dateProps} defaultValue={today()} /></Field>
     </div>
-    {output && <dl className="calculation" aria-live="polite"><div><dt>Total interest</dt><dd>{money(output.interest)}</dd></div><div><dt>Total amount</dt><dd>{money(output.total)}</dd></div><div><dt>Days</dt><dd>{output.days}</dd></div><div><dt>Months (30 days)</dt><dd>{output.months}</dd></div></dl>}
-    <small>Interest uses elapsed calendar days. One monthly period is 30 days and one yearly period is 365 days.</small>
+    {output && <dl className="calculation" aria-live="polite"><div><dt>Total interest</dt><dd>{money(output.interest)}</dd></div><div><dt>Total amount</dt><dd>{money(output.total)}</dd></div><div><dt>Days</dt><dd>{output.days}</dd></div><div><dt>Calendar months</dt><dd>{output.months}</dd></div></dl>}
+    <small>Monthly interest follows the loan start date and prorates partial months by days. If a month has no matching date, its last day is used. Yearly interest uses 365 days.</small>
   </Form>;
 }

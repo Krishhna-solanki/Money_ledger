@@ -34,8 +34,27 @@ export function money(value: Decimal.Value) {
   return (d.isNegative() ? '−' : '') + '₹' + (head ? head + ',' : '') + integer.slice(-3) + '.' + cents;
 }
 
-export function growth(rate: Decimal.Value, period: Period, method: Method, days: number) {
-  const periods = new D(Math.max(0, days)).div({ daily: 1, monthly: 30, yearly: 365 }[period]);
+function calendarMonths(start: string, end: string) {
+  const origin = new Date(start);
+  const target = new Date(end);
+  const anniversary = (offset: number) => {
+    const date = new Date(origin);
+    const month = origin.getUTCMonth() + offset;
+    date.setUTCMonth(month + 1, 0);
+    date.setUTCDate(Math.min(origin.getUTCDate(), date.getUTCDate()));
+    return date.getTime();
+  };
+  let whole = (target.getUTCFullYear() - origin.getUTCFullYear()) * 12 + target.getUTCMonth() - origin.getUTCMonth();
+  if (target.getTime() < anniversary(whole)) whole--;
+  const from = anniversary(whole);
+  return new D(whole).plus(new D(target.getTime() - from).div(anniversary(whole + 1) - from));
+}
+
+function elapsedPeriods(period: Period, start: string, end: string) {
+  return period === 'monthly' ? calendarMonths(start, end) : new D(dayCount(start, end)).div(period === 'daily' ? 1 : 365);
+}
+
+function growth(rate: Decimal.Value, method: Method, periods: Decimal) {
   const fraction = new D(rate).div(100);
   return method === 'simple' ? fraction.times(periods) : new D(1).plus(fraction).pow(periods).minus(1);
 }
@@ -43,22 +62,23 @@ export function growth(rate: Decimal.Value, period: Period, method: Method, days
 export function calculate(principal: Decimal.Value, rate: Decimal.Value, period: Period, method: Method, start: string, end: string) {
   const days = dayCount(start, end);
   if (!Number.isFinite(days) || days < 0) throw new Error('End date must be on or after the start date.');
-  const interest = round(new D(principal).times(growth(rate, period, method, days)));
-  return { interest, total: round(new D(principal).plus(interest)), days, months: new D(days).div(30).toFixed(2) };
+  const interest = round(new D(principal).times(growth(rate, method, elapsedPeriods(period, start, end))));
+  return { interest, total: round(new D(principal).plus(interest)), days, months: calendarMonths(start, end).toFixed(2) };
 }
 
 export function balance(loan: Loan, payments: Payment[], date: string) {
   let principal = new D(loan.amount);
   let interest = new D(0);
-  let previous = loan.start_date;
+  let previousPeriods = new D(0);
   const history = new Map<string, Decimal>();
-  if (date < previous) return { principal: new D(0), interest, total: new D(0), history };
+  if (date < loan.start_date) return { principal: new D(0), interest, total: new D(0), history };
   const sorted = payments.filter(p => p.loan_id === loan.id && p.paid_on <= date).sort((a, b) =>
     a.paid_on.localeCompare(b.paid_on) || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   const accrue = (end: string) => {
     const base = D.max(0, principal.plus(loan.method === 'compound' ? D.max(0, interest) : 0));
-    interest = interest.plus(base.times(growth(loan.rate, loan.period, loan.method, dayCount(previous, end))));
-    previous = end;
+    const periods = elapsedPeriods(loan.period, loan.start_date, end);
+    interest = interest.plus(base.times(growth(loan.rate, loan.method, D.max(0, periods.minus(previousPeriods)))));
+    previousPeriods = periods;
   };
   for (const payment of sorted) {
     accrue(payment.paid_on);
