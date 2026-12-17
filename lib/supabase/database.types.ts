@@ -773,6 +773,7 @@ export type Database = {
           method: Database["public"]["Enums"]["payment_method"] | null
           reference: string | null
           reverses_id: string | null
+          voided_at: string | null
           updated_at: string
           visibility: Database["public"]["Enums"]["record_visibility"]
           workspace_id: string
@@ -790,6 +791,7 @@ export type Database = {
           method?: Database["public"]["Enums"]["payment_method"] | null
           reference?: string | null
           reverses_id?: string | null
+          voided_at?: string | null
           updated_at?: string
           visibility?: Database["public"]["Enums"]["record_visibility"]
           workspace_id: string
@@ -806,6 +808,7 @@ export type Database = {
           method?: Database["public"]["Enums"]["payment_method"] | null
           reference?: string | null
           reverses_id?: string | null
+          voided_at?: string | null
           updated_at?: string
           visibility?: Database["public"]["Enums"]["record_visibility"]
           workspace_id?: string
@@ -1022,6 +1025,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      remove_workspace_record: {
+        Args: { p_workspace: string; p_table: string; p_id: string }
+        Returns: string
+      }
       get_my_login_username: { Args: Record<PropertyKey, never>; Returns: string | null }
       set_my_login_username: { Args: { p_username: string }; Returns: string }
       record_workspace_loan: {

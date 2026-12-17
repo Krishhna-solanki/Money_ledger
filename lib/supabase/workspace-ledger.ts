@@ -46,13 +46,13 @@ export async function loadWorkspaceLedger(supabase: SupabaseClient<Database>, wo
     readPages(after => {
       const query = supabase.from('loans')
         .select('id,customer_id,created_by,direction,principal::text,start_date,due_date,notes,visibility,loan_terms!inner(rate::text,period,method)')
-        .eq('workspace_id', workspace).eq('loan_terms.version', 1).order('id').limit(pageSize);
+        .eq('workspace_id', workspace).neq('status', 'cancelled').eq('loan_terms.version', 1).order('id').limit(pageSize);
       return after ? query.gt('id', after) : query;
     }),
     readPages(after => {
       const query = supabase.from('transactions')
         .select('id,created_by,loan_id,kind,effective_on,created_at,method,visibility,payment_allocations!inner(component,amount::text)')
-        .eq('workspace_id', workspace).in('kind', ['repayment_received', 'repayment_paid']).order('id').limit(pageSize);
+        .eq('workspace_id', workspace).in('kind', ['repayment_received', 'repayment_paid']).is('voided_at', null).order('id').limit(pageSize);
       return after ? query.gt('id', after) : query;
     }),
   ]);

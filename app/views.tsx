@@ -9,7 +9,8 @@ import { humanDate, type Account } from './dashboard';
 
 type Toggle = (table: 'customers' | 'loans' | 'payments', record: Owned) => void;
 type Open = (type: string, customer?: Customer, loan?: string) => void;
-type Views = { accounts: Account[]; customers: Customer[]; payments: Payment[]; owner: string; toggle: Toggle };
+export type Removal = { table: 'customers' | 'loans' | 'payments'; id: string; label: string };
+type Views = { accounts: Account[]; customers: Customer[]; payments: Payment[]; owner: string; toggle: Toggle; remove?: (record: Removal) => void };
 type ReceiptAction = (payment: Payment) => void;
 
 export function CustomerList({ customers, owner, toggle, select, add }: { customers: Customer[]; owner: string; toggle: Toggle; select: (id: string) => void; add: () => void }) {
@@ -54,6 +55,7 @@ export function CustomerProfile(props: Views & { customer: Customer; back: () =>
       <div className="buttons">
         <button className="primary" onClick={() => open('whatsapp', customer)}><MessageCircle size={17} /> WhatsApp</button>
         <button className="secondary" onClick={() => open('customer', customer)}>Edit profile</button>
+        {props.remove && customer.owner_id === owner && <button className="secondary" onClick={() => props.remove?.({ table: 'customers', id: customer.id, label: customer.name })}>Delete customer</button>}
         <button className="secondary" disabled={busy} onClick={() => void statement(false)}><Download size={17} /> Download PDF</button>
         <button className="secondary" disabled={busy} onClick={() => void statement(true)}><Share2 size={17} /> Share statement</button>
       </div><ErrorText>{error}</ErrorText>
@@ -70,7 +72,7 @@ export function CustomerProfile(props: Views & { customer: Customer; back: () =>
   </>;
 }
 
-export function LoanList({ accounts, owner, toggle, open, direction, customer }: Views & { open: Open; direction: Direction; customer?: Customer }) {
+export function LoanList({ accounts, owner, toggle, open, direction, customer, remove }: Views & { open: Open; direction: Direction; customer?: Customer }) {
   const given = direction === 'given';
   const items = accounts.filter(l => l.direction === direction).sort((a, b) => a.due_date.localeCompare(b.due_date));
   return <section className="card">
@@ -80,12 +82,14 @@ export function LoanList({ accounts, owner, toggle, open, direction, customer }:
       <dl className="loan-details"><div><dt>Original amount</dt><dd>{money(l.amount)}</dd></div><div><dt>Remaining principal</dt><dd>{money(l.summary.principal)}</dd></div><div><dt>Remaining interest</dt><dd>{money(l.summary.interest)}</dd></div><div><dt>{l.summary.total.lt(0) ? 'Credit' : 'Outstanding'}</dt><dd>{money(l.summary.total.abs())}</dd></div></dl>
       <p className="muted">Started {humanDate(l.start_date)} · Due {humanDate(l.due_date)}</p>
       {l.notes && <p className="muted preserve">{l.notes}</p>}
-      <button className="secondary" onClick={() => open(given ? 'received' : 'paid', customer, l.id)}>{given ? 'Receive payment' : 'Make payment'}</button>
+      <div className="buttons"><button className="secondary" onClick={() => open(given ? 'received' : 'paid', customer, l.id)}>{given ? 'Receive payment' : 'Make payment'}</button>
+        {remove && l.owner_id === owner && <button className="secondary" onClick={() => remove({ table: 'loans', id: l.id, label: `${l.name} · ${money(l.amount)}` })}>Delete loan</button>}
+      </div>
     </article>)}</div>}
   </section>;
 }
 
-export function Transactions({ accounts, customers, payments, owner, toggle, receipt }: Views & { receipt: ReceiptAction }) {
+export function Transactions({ accounts, customers, payments, owner, toggle, receipt, remove }: Views & { receipt: ReceiptAction }) {
   const [customer, setCustomer] = useState('');
   const [kind, setKind] = useState('');
   const [from, setFrom] = useState('');
@@ -107,7 +111,9 @@ export function Transactions({ accounts, customers, payments, owner, toggle, rec
     </tr></thead><tbody>{items.map(p => {
       const l = lookup.get(p.loan_id)!;
       return <tr key={p.id}><td>{humanDate(p.paid_on)}</td><td>{l.name}</td><td>{kinds[p.kind]}</td><td>{money(p.amount)}</td><td>{p.method}</td><td>{money(l.summary.history.get(p.id) ?? 0)}</td>
-      <td><div className="row-actions"><EyeButton record={p} owner={owner} onToggle={() => toggle('payments', p)} /><button className="icon-button" aria-label="Open receipt" title="Open receipt" onClick={() => receipt(p)}><ReceiptText size={18} /></button></div></td></tr>;
+      <td><div className="row-actions"><EyeButton record={p} owner={owner} onToggle={() => toggle('payments', p)} /><button className="icon-button" aria-label="Open receipt" title="Open receipt" onClick={() => receipt(p)}><ReceiptText size={18} /></button>
+        {remove && p.owner_id === owner && <button className="secondary" onClick={() => remove({ table: 'payments', id: p.id.split(':')[0], label: `${l.name} · ${humanDate(p.paid_on)}` })}>Delete payment</button>}
+      </div></td></tr>;
     })}</tbody></table></div>}
   </section>;
 }

@@ -9,11 +9,11 @@ import { createSupabaseClient } from '@/lib/supabase/client';
 import { customerColumns, toCustomer } from '@/lib/supabase/customers';
 import { toPaymentMethod } from '@/lib/supabase/workspace-ledger';
 import { balance, D, today, type Customer, type Loan, type Owned, type Payment, type Profile } from '@/lib/finance';
-import { Calculator, Dialog, Empty } from './components';
+import { Calculator, Dialog, Empty, ErrorText } from './components';
 import Dashboard from './dashboard';
 import { InstallApp } from './install-app';
 import { ThemeToggle } from './theme';
-import { CustomerList, CustomerProfile, LoanList, Transactions, CalendarView, Reminders } from './views';
+import { CustomerList, CustomerProfile, LoanList, Transactions, CalendarView, Reminders, type Removal } from './views';
 import { CustomerForm, LoanForm, PaymentForm, Settings, WhatsApp, Receipt } from './workflows';
 
 const pages = [
@@ -24,6 +24,7 @@ const pages = [
 ] as const;
 type Page = typeof pages[number][0];
 type Modal = { type: string; customer?: Customer; loan?: string; payment?: Payment };
+const recordNames = { customers: 'customer', loans: 'loan', payments: 'payment' };
 export default function MoneyKhata({ userId: owner, workspace, ledger: initialLedger, canWrite }: {
   userId: string;
   workspace: { id: string; name: string };
@@ -38,6 +39,9 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
   const [page, setPage] = useState<Page>('dashboard');
   const [selected, select] = useState<string>();
   const [modal, setModal] = useState<Modal>();
+  const [removal, setRemoval] = useState<Removal>();
+  const [removing, setRemoving] = useState(false);
+  const [removalError, setRemovalError] = useState('');
   const [notice, setNotice] = useState('');
   const [menu, setMenu] = useState(false);
   const [date, setDate] = useState(today);
@@ -148,7 +152,33 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
     })();
   };
   const act = (id: string) => id === 'calendar' || id === 'calculator' ? nav(id) : open(id);
-  const viewProps = { accounts, customers: data.customers, payments: visiblePayments, owner, toggle };
+  const removeRecord = async () => {
+    if (!removal || !canWrite || removing) return;
+    const { table, id } = removal;
+    setRemoving(true);
+    setRemovalError('');
+    try {
+      const { data: result, error } = await createSupabaseClient().rpc('remove_workspace_record', {
+        p_workspace: workspace.id, p_table: table, p_id: id,
+      });
+      if (!error && result === 'linked_records') {
+        setRemovalError(table === 'customers' ? 'This customer has linked loans. Resolve those loans before deleting the customer.' : 'This loan has linked activity. Resolve that activity before deleting the loan.');
+        return;
+      }
+      if (error || result !== 'removed') throw new Error();
+      setData(previous => ({ ...previous,
+        customers: table === 'customers' ? previous.customers.filter(record => record.id !== id) : previous.customers,
+        loans: table === 'loans' ? previous.loans.filter(record => record.id !== id) : previous.loans,
+        payments: previous.payments.filter(record => !(table === 'payments' && record.id.split(':')[0] === id) && !(table === 'loans' && record.loan_id === id)),
+      }));
+      if (table === 'customers') select(undefined);
+      setRemoval(undefined);
+      setNotice(`Deleted ${recordNames[table]}.`);
+    } catch { setRemovalError('Could not delete this record. Check your workspace permissions and try again.'); }
+    finally { setRemoving(false); }
+  };
+  const viewProps = { accounts, customers: data.customers, payments: visiblePayments, owner, toggle,
+    remove: canWrite ? (record: Removal) => { setRemovalError(''); setRemoval(record); } : undefined };
   const title = customer?.name ?? pages.find(([key]) => key === page)?.[1];
 
   if (!ready) return <main className="auth-shell"><Empty>Opening Money Khata…</Empty></main>;
@@ -192,5 +222,13 @@ export default function MoneyKhata({ userId: owner, workspace, ledger: initialLe
     {modal?.type === 'reminders' && <Dialog title="Reminders" close={close}><Reminders accounts={profile.reminders ? reminders : []} enabled={profile.reminders} /></Dialog>}
     {modal?.type === 'whatsapp' && modal.customer && <Dialog title="WhatsApp reminder" close={close}><WhatsApp customer={modal.customer} accounts={accounts.filter(a => a.customer_id === modal.customer?.id)} /></Dialog>}
     {modal?.type === 'receipt' && modal.payment && <Dialog title="Payment receipt" close={close}><Receipt payment={modal.payment} accounts={accounts} customers={data.customers} payments={visiblePayments} /></Dialog>}
+    {removal && <Dialog title={`Delete ${recordNames[removal.table]}?`} close={() => { if (!removing) setRemoval(undefined); }}>
+      <p><strong>{removal.label}</strong></p>
+      <p>Delete this {recordNames[removal.table]} from {workspace.name}? This action cannot be undone in the app.</p>
+      <ErrorText>{removalError}</ErrorText>
+      <div className="buttons"><button className="secondary" disabled={removing} onClick={() => setRemoval(undefined)}>Cancel</button>
+        <button className="primary" disabled={removing} onClick={() => void removeRecord()}>{removing ? 'Deleting…' : `Delete ${recordNames[removal.table]}`}</button>
+      </div>
+    </Dialog>}
   </div>;
 }
