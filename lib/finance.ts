@@ -34,24 +34,25 @@ export function money(value: Decimal.Value) {
   return (d.isNegative() ? '−' : '') + '₹' + (head ? head + ',' : '') + integer.slice(-3) + '.' + cents;
 }
 
-function calendarMonths(start: string, end: string) {
+function calendarPeriods(start: string, end: string, monthsPerPeriod: 1 | 12) {
   const origin = new Date(start);
   const target = new Date(end);
   const anniversary = (offset: number) => {
     const date = new Date(origin);
-    const month = origin.getUTCMonth() + offset;
+    const month = origin.getUTCMonth() + offset * monthsPerPeriod;
     date.setUTCMonth(month + 1, 0);
     date.setUTCDate(Math.min(origin.getUTCDate(), date.getUTCDate()));
     return date.getTime();
   };
-  let whole = (target.getUTCFullYear() - origin.getUTCFullYear()) * 12 + target.getUTCMonth() - origin.getUTCMonth();
+  const monthDifference = (target.getUTCFullYear() - origin.getUTCFullYear()) * 12 + target.getUTCMonth() - origin.getUTCMonth();
+  let whole = Math.floor(monthDifference / monthsPerPeriod);
   if (target.getTime() < anniversary(whole)) whole--;
   const from = anniversary(whole);
   return new D(whole).plus(new D(target.getTime() - from).div(anniversary(whole + 1) - from));
 }
 
 function elapsedPeriods(period: Period, start: string, end: string) {
-  return period === 'monthly' ? calendarMonths(start, end) : new D(dayCount(start, end)).div(period === 'daily' ? 1 : 365);
+  return period === 'daily' ? new D(dayCount(start, end)) : calendarPeriods(start, end, period === 'monthly' ? 1 : 12);
 }
 
 function growth(rate: Decimal.Value, method: Method, periods: Decimal) {
@@ -63,7 +64,7 @@ export function calculate(principal: Decimal.Value, rate: Decimal.Value, period:
   const days = dayCount(start, end);
   if (!Number.isFinite(days) || days < 0) throw new Error('End date must be on or after the start date.');
   const interest = round(new D(principal).times(growth(rate, method, elapsedPeriods(period, start, end))));
-  return { interest, total: round(new D(principal).plus(interest)), days, months: calendarMonths(start, end).toFixed(2) };
+  return { interest, total: round(new D(principal).plus(interest)), days, months: calendarPeriods(start, end, 1).toFixed(2) };
 }
 
 export function balance(loan: Loan, payments: Payment[], date: string) {

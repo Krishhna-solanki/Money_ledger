@@ -67,6 +67,6 @@ export function Calculator() {
       <Field label="End date"><input name="end" {...dateProps} defaultValue={today()} /></Field>
     </div>
     {output && <dl className="calculation" aria-live="polite"><div><dt>Total interest</dt><dd>{money(output.interest)}</dd></div><div><dt>Total amount</dt><dd>{money(output.total)}</dd></div><div><dt>Days</dt><dd>{output.days}</dd></div><div><dt>Calendar months</dt><dd>{output.months}</dd></div></dl>}
-    <small>Monthly interest follows the loan start date and prorates partial months by days. If a month has no matching date, its last day is used. Yearly interest uses 365 days.</small>
+    <small>Monthly and yearly interest follow the loan start date. Partial periods are prorated by days between anniversaries. If the matching date does not exist, the last day of that month is used.</small>
   </Form>;
 }
